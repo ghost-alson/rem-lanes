@@ -64,36 +64,49 @@
   #muteBtn { top:14px; right:110px; padding:7px 12px; font-size:14px; letter-spacing:0; }
   button:disabled { opacity:.35; }
   /* release panel (right) */
-  #panel { right:10px; top:50%; transform:translateY(-50%); width:98px; padding:12px 10px 14px;
+  #panel { right:10px; top:50%; transform:translateY(-50%); width:124px; padding:10px 10px 12px;
     border-radius:18px; background:rgba(7,18,36,.68); border:1px solid rgba(125,211,252,.4);
     backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
     pointer-events:auto; text-align:center; transition:opacity .4s; z-index:6; }
   #panel.dim { opacity:.25; pointer-events:none; }
   .panelTitle { font-size:11px; font-weight:800; letter-spacing:3px; color:#fff;
     text-shadow:0 0 10px rgba(34,211,238,.8); margin-bottom:8px; }
-  .panelLabel { font-size:9px; letter-spacing:2px; color:#7dd3fc; text-transform:uppercase; margin:8px 0 6px; }
-  #angleGrid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-  .angleBtn { padding:5px 0 3px; border-radius:10px; border:1px solid rgba(125,211,252,.3);
-    background:rgba(13,38,66,.55); color:#bfe6ff; cursor:pointer; }
-  .angleBtn svg { display:block; margin:0 auto; }
-  .angleBtn .deg { font-size:9px; font-weight:700; letter-spacing:.5px; }
-  .angleBtn.sel { background:linear-gradient(135deg, rgba(8,145,178,.9), rgba(190,24,93,.8));
-    border-color:rgba(255,255,255,.5); color:#fff; box-shadow:0 0 12px rgba(34,211,238,.45); }
-  #revMeter { position:relative; width:36px; height:132px; margin:2px auto 4px; border-radius:10px;
-    background:rgba(13,38,66,.65); border:1px solid rgba(125,211,252,.35); overflow:hidden; cursor:pointer; }
-  #revFill { position:absolute; left:0; right:0; bottom:0; height:36%;
-    background:linear-gradient(to top, #0891b2, #22d3ee 55%, #f472b6); opacity:.85; }
-  #revThumb { position:absolute; left:2px; right:2px; height:3px; border-radius:2px; background:#fff;
-    box-shadow:0 0 8px rgba(255,255,255,.9); bottom:36%; }
+  .panelLabel { font-size:9px; letter-spacing:2px; color:#7dd3fc; text-transform:uppercase; margin:6px 0 2px; }
+  #arcSvg { width:104px; height:73px; display:block; margin:0 auto; touch-action:none; cursor:pointer; }
+  #axisVal { font-size:17px; font-weight:800; color:#fff; line-height:1.1; }
+  #axisHint { font-size:9px; letter-spacing:1.5px; color:#7dd3fc; text-transform:uppercase; min-height:11px; }
+  #revSlider { width:100%; margin:4px 0 2px; accent-color:#22d3ee; height:22px; cursor:pointer; }
   #revVal { font-size:14px; font-weight:800; color:#fff; letter-spacing:.5px; }
   #revVal small { font-size:9px; color:#7dd3fc; letter-spacing:1.5px; }
 </style>
-<script type="importmap">
-{ "imports": {
-  "three": "./node_modules/three/build/three.module.js",
-  "three/addons/": "./node_modules/three/examples/jsm/",
-  "cannon-es": "./node_modules/cannon-es/dist/cannon-es.js"
-} }
+<script>
+/* boot diagnostics: if the game module dies, say so on screen instead of black */
+window.__bootStage = 'html parsed';
+window.__showBootError = function (msg) {
+  var el = document.getElementById('bootError');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'bootError';
+    el.style.cssText = 'position:fixed;left:12px;right:12px;top:110px;z-index:50;' +
+      'background:rgba(60,8,20,.92);border:1px solid #f472b6;border-radius:14px;' +
+      'color:#ffe3f1;font:13px/1.5 -apple-system,sans-serif;padding:14px 16px;white-space:pre-wrap;';
+    document.body.appendChild(el);
+  }
+  el.textContent = 'REM LANES hit a snag loading.\n' + msg +
+    '\nstage reached: ' + window.__bootStage +
+    '\n' + navigator.userAgent +
+    '\n(screenshot this for rem)';
+};
+window.addEventListener('error', function (e) {
+  if (!window.__ready) window.__showBootError('error: ' + (e.message || e.type) +
+    (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+});
+window.addEventListener('unhandledrejection', function (e) {
+  if (!window.__ready) window.__showBootError('rejected: ' + (e.reason && e.reason.message || e.reason));
+});
+setTimeout(function () {
+  if (!window.__ready) window.__showBootError('game did not finish loading in 8s.');
+}, 8000);
 </script>
 </head>
 <body>
@@ -115,9 +128,30 @@
 <div class="ui" id="panel">
   <div class="panelTitle">RELEASE</div>
   <div class="panelLabel">spin angle</div>
-  <div id="angleGrid"></div>
+  <svg id="arcSvg" viewBox="0 0 120 84">
+    <defs>
+      <radialGradient id="ballGrad" cx="35%" cy="30%" r="80%">
+        <stop offset="0%" stop-color="#c4b5fd"/>
+        <stop offset="55%" stop-color="#6d28d9"/>
+        <stop offset="100%" stop-color="#1e1b4b"/>
+      </radialGradient>
+    </defs>
+    <path d="M 14 68 A 46 46 0 0 1 106 68" fill="none" stroke="rgba(125,211,252,.30)" stroke-width="5" stroke-linecap="round"/>
+    <path id="arcFill" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+    <g id="arcTicks" stroke="rgba(191,230,255,.6)" stroke-width="2" stroke-linecap="round"></g>
+    <circle cx="60" cy="68" r="17" fill="url(#ballGrad)" stroke="rgba(255,255,255,.4)" stroke-width="1"/>
+    <g id="spinArrow">
+      <path d="M 42 60 A 20 12 0 0 1 78 60" fill="none" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round"/>
+      <polygon points="78,54 84,63 73,64" fill="#22d3ee"/>
+    </g>
+    <circle cx="53" cy="60" r="2.6" fill="#f472b6"/>
+    <line id="arcNeedle" x1="60" y1="68" x2="60" y2="22" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>
+    <circle id="arcDot" r="7.5" fill="#f472b6" stroke="#fff" stroke-width="2"/>
+  </svg>
+  <div id="axisVal">40°</div>
+  <div id="axisHint">hooks left</div>
   <div class="panelLabel">rev rate</div>
-  <div id="revMeter"><div id="revFill"></div><div id="revThumb"></div></div>
+  <input id="revSlider" type="range" min="100" max="600" step="5" value="280">
   <div id="revVal">280 <small>RPM</small></div>
 </div>
 <div class="ui" id="controls">
@@ -126,13 +160,14 @@
 </div>
 
 <script type="module">
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import * as CANNON from 'cannon-es';
+import * as THREE from './node_modules/three/build/three.module.js';
+import { RoomEnvironment } from './node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from './node_modules/three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './node_modules/three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './node_modules/three/examples/jsm/postprocessing/OutputPass.js';
+import * as CANNON from './node_modules/cannon-es/dist/cannon-es.js';
+window.__bootStage = 'modules loaded';
 
 /* ============================== constants ============================== */
 const LANE_W = 1.054;
@@ -147,9 +182,24 @@ const xOfBoard = b => (20 - b) * BOARD_W;
 
 /* ============================== renderer ============================== */
 const container = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_MOBILE = IS_IOS || /Android/.test(navigator.userAgent);
+const NO_BLOOM = IS_IOS || new URLSearchParams(location.search).has('nobloom');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  window.__showBootError('WebGL unavailable: ' + e.message);
+  throw e;
+}
+window.__bootStage = 'renderer created';
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  window.__showBootError('WebGL context lost (GPU memory?). Reload the page.');
+});
 const __pr = parseFloat(new URLSearchParams(location.search).get('pr'));
-renderer.setPixelRatio(__pr > 0 ? __pr : Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(__pr > 0 ? __pr : Math.min(window.devicePixelRatio, IS_MOBILE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -164,20 +214,29 @@ scene.fog = new THREE.Fog(0x05070d, 16, 40);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 80);
 camera.position.set(0, 2.05, 5.15);
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+try {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+} catch (e) { /* environment is garnish; lights carry the scene */ }
+window.__bootStage = 'environment done';
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.5, 0.88);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+let composer = null;
+if (!NO_BLOOM) {
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.5, 0.88);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+  } catch (e) { composer = null; }
+}
+window.__bootStage = 'composer done (bloom ' + (composer ? 'on' : 'off') + ')';
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  composer.setSize(innerWidth, innerHeight);
+  if (composer) composer.setSize(innerWidth, innerHeight);
 });
 
 /* ============================== lights ============================== */
@@ -877,6 +936,7 @@ const Sound = {
   }
 };
 
+window.__bootStage = 'scene built';
 /* ============================== game state & release settings ============================== */
 const banner = document.getElementById('banner');
 const hint = document.getElementById('hint');
@@ -905,49 +965,71 @@ function updateBoardChip() {
   boardNum.textContent = Math.round(boardOf(aimX));
 }
 
-/* ---- release panel: 10 spin-angle presets + rev meter ---- */
-const angleGrid = document.getElementById('angleGrid');
-const angleButtons = [];
-for (let i = 0; i < 10; i++) {
-  const deg = i * 10;
-  const btn = document.createElement('div');
-  btn.className = 'angleBtn' + (deg === release.axisDeg ? ' sel' : '');
-  btn.innerHTML =
-    `<svg width="20" height="20" viewBox="0 0 20 20">
-       <g transform="rotate(${deg} 10 10)">
-         <path d="M10 2 L14 12 L10.8 10.2 L10.8 18 L9.2 18 L9.2 10.2 L6 12 Z" fill="currentColor"/>
-       </g>
-     </svg><div class="deg">${deg}°</div>`;
-  btn.addEventListener('pointerdown', e => {
-    e.stopPropagation();
-    Sound.init(); Sound.click();
-    release.axisDeg = deg;
-    angleButtons.forEach((b, j) => b.classList.toggle('sel', j * 10 === deg));
-  });
-  angleGrid.appendChild(btn);
-  angleButtons.push(btn);
+/* ---- release panel: ball + 180-degree arc selector, horizontal rev slider ---- */
+const arcSvg = document.getElementById('arcSvg');
+const arcFill = document.getElementById('arcFill');
+const arcDot = document.getElementById('arcDot');
+const arcNeedle = document.getElementById('arcNeedle');
+const spinArrow = document.getElementById('spinArrow');
+const axisVal = document.getElementById('axisVal');
+const axisHint = document.getElementById('axisHint');
+const ARC_CX = 60, ARC_CY = 68, ARC_R = 46;
+const arcPoint = deg => {
+  const a = deg * Math.PI / 180;
+  return [ARC_CX + ARC_R * Math.sin(a), ARC_CY - ARC_R * Math.cos(a)];
+};
+{ // ticks every 30 degrees
+  const ticks = document.getElementById('arcTicks');
+  let html = '';
+  for (let d = -90; d <= 90; d += 30) {
+    const a = d * Math.PI / 180;
+    const r1 = ARC_R - 7, r2 = ARC_R + 1;
+    html += `<line x1="${ARC_CX + r1 * Math.sin(a)}" y1="${ARC_CY - r1 * Math.cos(a)}" x2="${ARC_CX + r2 * Math.sin(a)}" y2="${ARC_CY - r2 * Math.cos(a)}"/>`;
+  }
+  ticks.innerHTML = html;
 }
-const revMeter = document.getElementById('revMeter');
-const revFill = document.getElementById('revFill');
-const revThumb = document.getElementById('revThumb');
+function setAxis(deg) {
+  deg = Math.round(Math.min(90, Math.max(-90, deg)));
+  release.axisDeg = deg;
+  const [x, y] = arcPoint(deg);
+  arcDot.setAttribute('cx', x); arcDot.setAttribute('cy', y);
+  arcNeedle.setAttribute('x2', x); arcNeedle.setAttribute('y2', y);
+  arcFill.setAttribute('d', deg === 0 ? '' :
+    `M 60 22 A 46 46 0 0 ${deg > 0 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}`);
+  spinArrow.setAttribute('transform', `rotate(${deg} 60 68)`);
+  axisVal.textContent = deg + '°';
+  axisHint.textContent = deg > 5 ? 'hooks left' : deg < -5 ? 'hooks right' : 'end over end';
+}
+let arcDragging = false;
+function axisFromEvent(e) {
+  const r = arcSvg.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 120;
+  const y = (e.clientY - r.top) / r.height * 84;
+  let deg = Math.atan2(x - ARC_CX, -(y - ARC_CY)) * 180 / Math.PI;
+  deg = Math.min(90, Math.max(-90, deg));
+  for (const snap of [0, 30, 45, 60, 90, -30, -45, -60, -90]) {
+    if (Math.abs(deg - snap) <= 3) { deg = snap; break; }
+  }
+  setAxis(deg);
+}
+arcSvg.addEventListener('pointerdown', e => {
+  e.stopPropagation(); Sound.init();
+  arcDragging = true; arcSvg.setPointerCapture(e.pointerId); axisFromEvent(e);
+});
+arcSvg.addEventListener('pointermove', e => { if (arcDragging) axisFromEvent(e); });
+arcSvg.addEventListener('pointerup', () => { arcDragging = false; Sound.click(); });
+setAxis(release.axisDeg);
+
+const revSlider = document.getElementById('revSlider');
 const revVal = document.getElementById('revVal');
 const REV_MIN = 100, REV_MAX = 600;
 function setRev(rpm) {
   release.revRpm = Math.round(Math.min(REV_MAX, Math.max(REV_MIN, rpm)) / 5) * 5;
-  const pct = (release.revRpm - REV_MIN) / (REV_MAX - REV_MIN) * 100;
-  revFill.style.height = pct + '%';
-  revThumb.style.bottom = `calc(${pct}% - 1px)`;
+  revSlider.value = release.revRpm;
   revVal.innerHTML = `${release.revRpm} <small>RPM</small>`;
 }
-let revDragging = false;
-function revFromEvent(e) {
-  const r = revMeter.getBoundingClientRect();
-  const pct = 1 - (e.clientY - r.top) / r.height;
-  setRev(REV_MIN + pct * (REV_MAX - REV_MIN));
-}
-revMeter.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.init(); revDragging = true; revMeter.setPointerCapture(e.pointerId); revFromEvent(e); });
-revMeter.addEventListener('pointermove', e => { if (revDragging) revFromEvent(e); });
-revMeter.addEventListener('pointerup', () => { revDragging = false; });
+revSlider.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.init(); });
+revSlider.addEventListener('input', () => setRev(parseFloat(revSlider.value)));
 setRev(release.revRpm);
 
 function resetBall() {
@@ -986,10 +1068,7 @@ function doThrow(opts = {}) {
   const vx = opts.vx ?? 0.30;
   if (typeof opts.aimX === 'number') aimX = opts.aimX;
   if (typeof opts.rev === 'number') setRev(opts.rev);
-  if (typeof opts.axis === 'number') {
-    release.axisDeg = opts.axis;
-    angleButtons.forEach((b, j) => b.classList.toggle('sel', j * 10 === opts.axis));
-  }
+  if (typeof opts.axis === 'number') setAxis(opts.axis);
   state = 'rolling';
   standingBeforeThrow = countStanding();
   banner.classList.remove('show');
@@ -1382,10 +1461,11 @@ function animate() {
   camera.position.copy(camPos);
   camera.lookAt(camTarget);
 
-  composer.render();
+  if (composer) composer.render(); else renderer.render(scene, camera);
   if (firstFrame) { firstFrame = false; window.__ready = true; }
 }
 
+window.__bootStage = 'starting game';
 reset();
 animate();
 
@@ -1395,7 +1475,7 @@ window.__reset = reset;
 window.__ballZ = () => ballBody.position.z;
 window.__gameState = () => state;
 window.__stats = () => lastStats;
-window.__setRelease = (rev, axis) => { setRev(rev); release.axisDeg = axis; };
+window.__setRelease = (rev, axis) => { setRev(rev); setAxis(axis); };
 window.__score = () => ({ frames: game.frames.map(f => f.rolls.slice()), cumulative: computeCumulative(), frame: game.frame, over: game.over });
 window.__testRoll = n => { const plan = recordRoll(n); renderScorecard(); return plan; };
 </script>
