@@ -105,8 +105,8 @@ window.addEventListener('unhandledrejection', function (e) {
   if (!window.__ready) window.__showBootError('rejected: ' + (e.reason && e.reason.message || e.reason));
 });
 setTimeout(function () {
-  if (!window.__ready) window.__showBootError('game did not finish loading in 8s.');
-}, 8000);
+  if (!window.__ready) window.__showBootError('game did not finish loading in 15s.');
+}, 15000);
 </script>
 </head>
 <body>
@@ -160,13 +160,13 @@ setTimeout(function () {
 </div>
 
 <script type="module">
-import * as THREE from './node_modules/three/build/three.module.js';
-import { RoomEnvironment } from './node_modules/three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from './node_modules/three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from './node_modules/three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from './node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from './node_modules/three/examples/jsm/postprocessing/OutputPass.js';
-import * as CANNON from './node_modules/cannon-es/dist/cannon-es.js';
+import * as THREE from './lib/three.module.js';
+import { RoomEnvironment } from './lib/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from './lib/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from './lib/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './lib/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './lib/addons/postprocessing/OutputPass.js';
+import * as CANNON from './lib/cannon-es.js';
 window.__bootStage = 'modules loaded';
 
 /* ============================== constants ============================== */
