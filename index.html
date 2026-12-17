@@ -36,7 +36,7 @@
   .confetti { position:fixed; top:-14px; width:9px; height:14px; border-radius:2px; z-index:40;
     pointer-events:none; animation:confettiFall linear both; }
   @keyframes confettiFall { to { transform:translateY(108vh) rotate(680deg); opacity:.85; } }
-  #ballBtn { left:14px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl;
+  #ballBtn { pointer-events:auto; z-index:6; left:14px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl;
     padding:14px 8px; border-radius:14px; font-size:11px; font-weight:800; letter-spacing:2.5px;
     color:#fff; text-transform:uppercase; }
   #ballBtn small { display:block; font-size:8.5px; color:#7dd3fc; letter-spacing:2px; margin-top:6px; }
@@ -78,13 +78,13 @@
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:opacity .3s; }
   #boardChip b { color:#22d3ee; font-size:16px; }
   /* last-throw stats */
-  #stats { left:14px; top:124px; padding:10px 12px 11px; border-radius:16px; max-width:62vw;
+  #stats { left:14px; top:124px; padding:10px 12px 11px; border-radius:16px; max-width:88vw;
     background:linear-gradient(155deg, rgba(16,28,48,.88), rgba(10,16,30,.82));
     border:1px solid rgba(125,211,252,.35); box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
     opacity:0; transform:translateY(-6px); transition:opacity .3s, transform .3s; pointer-events:none; }
   #stats.show { opacity:1; transform:none; }
   #stats .hd { font-size:9.5px; letter-spacing:2.5px; color:#7dd3fc; text-transform:uppercase; margin-bottom:7px; }
-  #stats .grid { display:flex; gap:14px; }
+  #stats .grid { display:flex; flex-wrap:wrap; gap:9px 16px; }
   #stats .cell .num { font-size:17px; font-weight:800; color:#fff; line-height:1.05; white-space:nowrap; }
   #stats .cell .num small { font-size:10px; font-weight:700; color:#7dd3fc; letter-spacing:.5px; }
   #stats .cell .lab { font-size:8.5px; letter-spacing:1.6px; color:#93b8d8; text-transform:uppercase; margin-top:2px; }
@@ -366,7 +366,7 @@ function laneTexture() {
     g.beginPath(); g.arc((board - 0.5) * bw, yFor(10.4), 6, 0, Math.PI * 2); g.fill();
   });
   g.fillStyle = '#241407';
-  g.fillRect(0, H - 14, W, 14);
+  g.fillRect(0, H - 3, W, 3);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
@@ -486,7 +486,7 @@ function makeLane(x, dim) {
     ? new THREE.MeshPhysicalMaterial({ map: laneTex, color: 0x777777, roughness: 0.3, clearcoat: 0.4, envMapIntensity: 0.3 })
     : laneMat);
   m.rotation.x = -Math.PI / 2;
-  m.position.set(x, 0, -9.55);
+  m.position.set(x, 0, -9.7);
   m.receiveShadow = true;
   scene.add(m);
   return m;
@@ -495,14 +495,20 @@ makeLane(0, false);
 makeLane(-1.66, true); makeLane(1.66, true);
 makeLane(-3.32, true); makeLane(3.32, true);
 
-const approachTex = woodTexture('#6f4525', '#57351a', '#7d5029');
+const approachTex = woodTexture('#bf8a50', '#a4713e', '#d09c5e');
 approachTex.repeat.set(9, 3);
 const approach = new THREE.Mesh(
   new THREE.PlaneGeometry(9.4, 5.2),
   new THREE.MeshStandardMaterial({ map: approachTex, roughness: 0.5, envMapIntensity: 0.25 })
 );
 approach.rotation.x = -Math.PI / 2;
-approach.position.set(0, -0.001, 2.58);
+approach.position.set(0, -0.001, 2.8);
+const foulLine = new THREE.Mesh(
+  new THREE.BoxGeometry(1.72, 0.004, 0.028),
+  new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.6 })
+);
+foulLine.position.set(0, 0.002, 0.2);
+scene.add(foulLine);
 approach.receiveShadow = true;
 scene.add(approach);
 
@@ -510,23 +516,23 @@ const gutterMat = new THREE.MeshStandardMaterial({
   color: 0x2b3442, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide, envMapIntensity: 0.7
 });
 function makeGutter(x) {
-  const geo = new THREE.CylinderGeometry(0.12, 0.12, 21.8, 24, 1, true, -Math.PI / 2, Math.PI);
+  const geo = new THREE.CylinderGeometry(0.12, 0.12, 19.8, 24, 1, true, -Math.PI / 2, Math.PI);
   const m = new THREE.Mesh(geo, gutterMat);
   m.rotation.x = Math.PI / 2;
   m.position.set(x, 0, -9.73);
   m.receiveShadow = true;
   scene.add(m);
   const cap = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.025, 21.8),
+    new THREE.BoxGeometry(0.16, 0.025, 19.8),
     new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.5, metalness: 0.3 })
   );
-  cap.position.set(x + Math.sign(x) * 0.19, 0.004, -9.55);
+  cap.position.set(x + Math.sign(x) * 0.19, 0.004, -9.7);
   scene.add(cap);
   const neon = new THREE.Mesh(
-    new THREE.BoxGeometry(0.014, 0.014, 21.8),
+    new THREE.BoxGeometry(0.014, 0.014, 19.8),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.5, 1.9), toneMapped: false })
   );
-  neon.position.set(x + Math.sign(x) * 0.115, 0.012, -9.55);
+  neon.position.set(x + Math.sign(x) * 0.115, 0.012, -9.7);
   scene.add(neon);
 }
 makeGutter(-(LANE_W / 2 + 0.117));
@@ -861,6 +867,12 @@ const sweepGroup = new THREE.Group();
   sweepGroup.position.set(0, 1.05, SWEEP_Z);
   scene.add(sweepGroup);
 }
+const sweepBody = new CANNON.Body({
+  mass: 0, type: CANNON.Body.KINEMATIC, material: physLane,
+  shape: new CANNON.Box(new CANNON.Vec3(0.86, 0.075, 0.03))
+});
+sweepBody.position.set(0, 1.05, SWEEP_Z);
+world.addBody(sweepBody);
 const tableGroup = new THREE.Group();
 {
   const tableMat = new THREE.MeshStandardMaterial({ color: 0x141e30, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.35 });
@@ -1300,22 +1312,40 @@ const Sound = {
   },
   click() { this.burst({ dur: 0.04, freq: 1800, q: 2, gain: 0.04 }); },
   release() { this.burst({ dur: 0.14, freq: 220, q: 0.7, gain: 0.14, type: 'lowpass' }); },
+  brownBuffer() {
+    if (this._bb) return this._bb;
+    const len = this.ctx.sampleRate * 3;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.02 * w) / 1.02;
+      d[i] = last * 3.2;
+    }
+    this._bb = buf;
+    return buf;
+  },
   startRoll() {
     if (!this.ctx || this.rollNodes) return;
     const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer(); src.loop = true;
+    src.buffer = this.brownBuffer(); src.loop = true;
     const f = this.ctx.createBiquadFilter();
-    f.type = 'lowpass'; f.frequency.value = 240;
+    f.type = 'lowpass'; f.frequency.value = 190;
+    const body = this.ctx.createBiquadFilter();
+    body.type = 'bandpass'; body.frequency.value = 420; body.Q.value = 0.7;
+    const bodyGain = this.ctx.createGain(); bodyGain.gain.value = 0.16;
     const g = this.ctx.createGain(); g.gain.value = 0;
     src.connect(f).connect(g).connect(this.master);
+    src.connect(body).connect(bodyGain).connect(g);
     src.start();
     this.rollNodes = { src, f, g };
   },
   setRoll(speed) {
     if (!this.rollNodes) return;
     const t = this.ctx.currentTime;
-    this.rollNodes.g.gain.setTargetAtTime(Math.min(0.15, speed * 0.019), t, 0.06);
-    this.rollNodes.f.frequency.setTargetAtTime(110 + speed * 32, t, 0.06);
+    this.rollNodes.g.gain.setTargetAtTime(Math.min(0.42, speed * 0.052), t, 0.06);
+    this.rollNodes.f.frequency.setTargetAtTime(130 + speed * 26, t, 0.06);
   },
   stopRoll() {
     if (!this.rollNodes) return;
@@ -1348,20 +1378,26 @@ const Sound = {
   setterWhir() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    // motor hum, low and quiet
     const o = this.ctx.createOscillator();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(72, t);
-    o.frequency.linearRampToValueAtTime(96, t + 0.4);
-    o.frequency.linearRampToValueAtTime(70, t + 1.6);
-    const f = this.ctx.createBiquadFilter();
-    f.type = 'lowpass'; f.frequency.value = 320;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.02, t + 0.15);
-    g.gain.setValueAtTime(0.02, t + 1.5);
-    g.gain.linearRampToValueAtTime(0, t + 1.9);
-    o.connect(f).connect(g).connect(this.master);
-    o.start(t); o.stop(t + 2);
-    this.burst({ dur: 1.7, freq: 420, q: 0.4, gain: 0.014 });
+    o.type = 'triangle'; o.frequency.setValueAtTime(58, t);
+    o.frequency.linearRampToValueAtTime(66, t + 0.5);
+    o.frequency.linearRampToValueAtTime(56, t + 2.2);
+    const og = this.ctx.createGain();
+    og.gain.setValueAtTime(0, t);
+    og.gain.linearRampToValueAtTime(0.028, t + 0.2);
+    og.gain.setValueAtTime(0.028, t + 2.0);
+    og.gain.linearRampToValueAtTime(0, t + 2.5);
+    o.connect(og).connect(this.master);
+    o.start(t); o.stop(t + 2.6);
+    // sweep scrape
+    this.burst({ dur: 0.85, freq: 900, q: 0.6, gain: 0.045, delay: 0.55 });
+    // machinery clatter: pins and metal knocking about in the pit
+    for (let i = 0; i < 9; i++) {
+      this.burst({ dur: 0.06, freq: 700 + Math.random() * 1800, q: 2.2,
+        gain: 0.05 + Math.random() * 0.05, delay: 0.7 + Math.random() * 1.5 });
+    }
+    this.burst({ dur: 0.16, freq: 150, q: 1, gain: 0.16, type: 'lowpass', delay: 2.45 }); // rack lands
   },
   gutterNodes: null,
   gutterHit() {
@@ -1711,9 +1747,7 @@ function updateSetter() {
       if (setter.standing.includes(p) || setter.pushed.has(p)) return;
       if (sweepGroup.position.z < p.body.position.z + 0.12) {
         setter.pushed.add(p);
-        p.body.wakeUp();
-        p.body.velocity.set((Math.random() - 0.5) * 0.8, 0.6, -2.4);
-        p.body.angularVelocity.set(Math.random() * 6 - 3, 0, Math.random() * 6 - 3);
+        p.body.wakeUp();   // the sweep body itself does the pushing now
       }
     });
     if (sweepGroup.position.z < ballBody.position.z + 0.12) ballGroup.visible = false;
@@ -1925,6 +1959,11 @@ function stepPhysics() {
       if (gutteredBeforePins) { /* channel rumble carries into the pit */ }
       else Sound.pinCrash(Math.min(1, Math.hypot(bv.x, bv.z) / 7.5));
     }
+  }
+  { // sweep bar physically pushes pins and ball
+    const sp = sweepGroup.position, bp3 = sweepBody.position;
+    sweepBody.velocity.set((sp.x - bp3.x) / STEP, (sp.y - bp3.y) / STEP, (sp.z - bp3.z) / STEP);
+    bp3.set(sp.x, sp.y, sp.z);
   }
   world.step(STEP);
   simNow += STEP;
