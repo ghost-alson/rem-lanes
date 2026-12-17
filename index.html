@@ -20,13 +20,50 @@
   #subtitle { font-size:11px; letter-spacing:2px; color:#9fc6e8; margin-top:2px; text-transform:uppercase; }
   #score { text-align:right; font-size:12px; letter-spacing:1.5px; color:#9fc6e8; text-transform:uppercase; }
   #score b { display:block; font-size:26px; color:#fff; letter-spacing:0; }
-  #hint { bottom:96px; left:0; right:0; text-align:center; font-size:13px; letter-spacing:1.5px; color:#cfe9ff;
+  #hint { bottom:160px; left:0; right:0; text-align:center; font-size:13px; letter-spacing:1.5px; color:#cfe9ff;
     text-shadow:0 1px 8px rgba(0,0,0,.8); transition:opacity .4s; }
   #banner { top:19%; left:0; right:0; text-align:center; font-size:54px; font-weight:900; letter-spacing:4px; color:#fff;
     text-shadow:0 0 18px rgba(34,211,238,1), 0 0 60px rgba(34,211,238,.6);
     opacity:0; transform:scale(.85); transition:opacity .25s, transform .25s; }
   #banner.show { opacity:1; transform:scale(1); }
-  #banner small { display:block; font-size:15px; font-weight:600; letter-spacing:3px; color:#cfe9ff; margin-top:6px; }
+  #banner.celebrate { animation: bannerPop .7s cubic-bezier(.2,1.6,.4,1) both; }
+  #banner.celebrate .word { background:linear-gradient(100deg,#fff 20%,#22d3ee 40%,#f472b6 55%,#fff 75%);
+    background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: bannerShine 1.4s ease-in-out infinite; }
+  @keyframes bannerPop { 0% { transform:scale(.4) rotate(-4deg); opacity:0; }
+    55% { transform:scale(1.18) rotate(1.5deg); opacity:1; } 100% { transform:scale(1) rotate(0); opacity:1; } }
+  @keyframes bannerShine { 0% { background-position:120% 0; } 100% { background-position:-120% 0; } }
+  .confetti { position:fixed; top:-14px; width:9px; height:14px; border-radius:2px; z-index:40;
+    pointer-events:none; animation:confettiFall linear both; }
+  @keyframes confettiFall { to { transform:translateY(108vh) rotate(680deg); opacity:.85; } }
+  #ballBtn { left:14px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl;
+    padding:14px 8px; border-radius:14px; font-size:11px; font-weight:800; letter-spacing:2.5px;
+    color:#fff; text-transform:uppercase; }
+  #ballBtn small { display:block; font-size:8.5px; color:#7dd3fc; letter-spacing:2px; margin-top:6px; }
+  #picker { position:fixed; inset:0; z-index:50; background:rgba(6,10,20,.78);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    overflow-y:auto; padding:26px 16px 40px; display:none; }
+  #picker.open { display:block; }
+  #picker h2 { color:#fff; font-size:20px; letter-spacing:3px; margin:0 0 2px; text-align:center; }
+  #picker .sub { color:#93b8d8; font-size:11px; letter-spacing:2px; text-align:center;
+    text-transform:uppercase; margin-bottom:18px; }
+  .catTitle { color:#7dd3fc; font-size:11px; font-weight:800; letter-spacing:3px;
+    text-transform:uppercase; margin:20px 2px 9px; }
+  .ballCard { display:flex; gap:13px; align-items:center; width:100%; text-align:left;
+    padding:11px 13px; margin-bottom:9px; border-radius:16px; cursor:pointer;
+    background:linear-gradient(155deg, rgba(22,36,60,.92), rgba(12,20,38,.9));
+    border:1px solid rgba(125,211,252,.28); color:#dbeafe; font-family:inherit; }
+  .ballCard.sel { border-color:#f472b6; box-shadow:0 0 0 1px #f472b6, 0 8px 24px rgba(0,0,0,.4); }
+  .ballDot { flex:0 0 46px; width:46px; height:46px; border-radius:50%;
+    box-shadow:inset -8px -10px 16px rgba(0,0,0,.55), inset 6px 8px 12px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.45); }
+  .ballCard .nm { font-size:15px; font-weight:800; color:#fff; letter-spacing:.4px; }
+  .ballCard .bd { font-size:9.5px; letter-spacing:2px; color:#7dd3fc; text-transform:uppercase; }
+  .ballCard .spec { font-size:11.5px; color:#a9c6e2; line-height:1.45; margin-top:2px; }
+  .ownBadge { display:inline-block; font-size:8.5px; font-weight:800; letter-spacing:1.5px;
+    color:#0b1220; background:linear-gradient(90deg,#facc15,#f472b6); border-radius:6px;
+    padding:2px 6px; margin-left:7px; vertical-align:2px; }
+  #pickerClose { display:block; margin:22px auto 0; padding:12px 34px; border-radius:14px;
+    font-size:13px; font-weight:800; letter-spacing:2.5px; color:#fff; }
   #controls { bottom:0; left:0; right:0; padding:18px; display:flex; gap:12px; justify-content:center; }
   button { pointer-events:auto; border:1px solid rgba(125,211,252,.55); background:rgba(8,25,47,.72);
     color:#e8f4ff; font-size:15px; font-weight:700; letter-spacing:2px; padding:14px 30px; border-radius:999px;
@@ -35,20 +72,22 @@
   #throwBtn { background:linear-gradient(135deg, rgba(8,145,178,.85), rgba(190,24,93,.75));
     border-color:rgba(255,255,255,.35); box-shadow:0 0 22px rgba(34,211,238,.35); }
   /* board readout chip */
-  #boardChip { bottom:148px; left:50%; transform:translateX(-50%); padding:6px 16px; border-radius:999px;
+  #boardChip { bottom:196px; left:50%; transform:translateX(-50%); padding:6px 16px; border-radius:999px;
     background:rgba(8,25,47,.66); border:1px solid rgba(125,211,252,.45);
     font-size:13px; font-weight:700; letter-spacing:2px; color:#d9f3ff;
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:opacity .3s; }
   #boardChip b { color:#22d3ee; font-size:16px; }
   /* last-throw stats */
-  #stats { left:14px; top:124px; padding:8px 12px; border-radius:14px; max-width:54vw; font-size:12.5px; line-height:1.45;
-    background:rgba(8,25,47,.62); border:1px solid rgba(125,211,252,.35);
-    font-size:12px; line-height:1.55; letter-spacing:.6px; color:#cfe9ff;
-    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-    opacity:0; transition:opacity .4s; }
-  #stats.show { opacity:1; }
-  #stats .hd { font-size:10px; letter-spacing:2.5px; color:#7dd3fc; text-transform:uppercase; margin-bottom:2px; }
-  #stats b { color:#fff; }
+  #stats { left:14px; top:124px; padding:10px 12px 11px; border-radius:16px; max-width:62vw;
+    background:linear-gradient(155deg, rgba(16,28,48,.88), rgba(10,16,30,.82));
+    border:1px solid rgba(125,211,252,.35); box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    opacity:0; transform:translateY(-6px); transition:opacity .3s, transform .3s; pointer-events:none; }
+  #stats.show { opacity:1; transform:none; }
+  #stats .hd { font-size:9.5px; letter-spacing:2.5px; color:#7dd3fc; text-transform:uppercase; margin-bottom:7px; }
+  #stats .grid { display:flex; gap:14px; }
+  #stats .cell .num { font-size:17px; font-weight:800; color:#fff; line-height:1.05; white-space:nowrap; }
+  #stats .cell .num small { font-size:10px; font-weight:700; color:#7dd3fc; letter-spacing:.5px; }
+  #stats .cell .lab { font-size:8.5px; letter-spacing:1.6px; color:#93b8d8; text-transform:uppercase; margin-top:2px; }
   /* scorecard strip */
   #scorecard { top:64px; left:50%; transform:translateX(-50%); display:flex; gap:3px;
     padding:5px; border-radius:12px; background:rgba(7,18,36,.62);
@@ -154,6 +193,13 @@ setTimeout(function () {
   <input id="revSlider" type="range" min="100" max="600" step="5" value="280">
   <div id="revVal">280 <small>RPM</small></div>
 </div>
+<button class="ui" id="ballBtn"><span id="ballBtnName">PHAZE II</span><small>change ball</small></button>
+<div id="picker">
+  <h2>BALL PICKER</h2>
+  <div class="sub">real balls · real specs · 15 lb</div>
+  <div id="pickerList"></div>
+  <button id="pickerClose">DONE</button>
+</div>
 <div class="ui" id="controls">
   <button id="resetBtn">NEW GAME</button>
   <button id="throwBtn">THROW</button>
@@ -204,15 +250,15 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.38;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x05070d);
-scene.fog = new THREE.Fog(0x05070d, 16, 40);
+scene.background = new THREE.Color(0x1a2233);
+scene.fog = new THREE.Fog(0x1a2233, 22, 46);
 
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 80);
-camera.position.set(0, 1.62, 3.55);
+camera.position.set(0, 1.35, 2.7);
 
 try {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -240,7 +286,8 @@ addEventListener('resize', () => {
 });
 
 /* ============================== lights ============================== */
-scene.add(new THREE.HemisphereLight(0x8fb8dd, 0x2a1c10, 0.32));
+scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x9a7a55, 1.35));
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
 
 const pinSpot = new THREE.SpotLight(0xfff1d6, 95, 30, 0.62, 0.5, 2.0);
 pinSpot.position.set(0, 4.6, -14.2);
@@ -439,7 +486,7 @@ function makeLane(x, dim) {
     ? new THREE.MeshPhysicalMaterial({ map: laneTex, color: 0x777777, roughness: 0.3, clearcoat: 0.4, envMapIntensity: 0.3 })
     : laneMat);
   m.rotation.x = -Math.PI / 2;
-  m.position.set(x, 0, -9.73);
+  m.position.set(x, 0, -9.55);
   m.receiveShadow = true;
   scene.add(m);
   return m;
@@ -463,23 +510,23 @@ const gutterMat = new THREE.MeshStandardMaterial({
   color: 0x2b3442, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide, envMapIntensity: 0.7
 });
 function makeGutter(x) {
-  const geo = new THREE.CylinderGeometry(0.12, 0.12, 19.5, 24, 1, true, -Math.PI / 2, Math.PI);
+  const geo = new THREE.CylinderGeometry(0.12, 0.12, 21.8, 24, 1, true, -Math.PI / 2, Math.PI);
   const m = new THREE.Mesh(geo, gutterMat);
   m.rotation.x = Math.PI / 2;
   m.position.set(x, 0, -9.73);
   m.receiveShadow = true;
   scene.add(m);
   const cap = new THREE.Mesh(
-    new THREE.BoxGeometry(0.16, 0.025, 19.5),
+    new THREE.BoxGeometry(0.16, 0.025, 21.8),
     new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.5, metalness: 0.3 })
   );
-  cap.position.set(x + Math.sign(x) * 0.19, 0.004, -9.73);
+  cap.position.set(x + Math.sign(x) * 0.19, 0.004, -9.55);
   scene.add(cap);
   const neon = new THREE.Mesh(
-    new THREE.BoxGeometry(0.014, 0.014, 19.5),
+    new THREE.BoxGeometry(0.014, 0.014, 21.8),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.5, 1.9), toneMapped: false })
   );
-  neon.position.set(x + Math.sign(x) * 0.115, 0.012, -9.73);
+  neon.position.set(x + Math.sign(x) * 0.115, 0.012, -9.55);
   scene.add(neon);
 }
 makeGutter(-(LANE_W / 2 + 0.117));
@@ -495,15 +542,27 @@ makeGutter(LANE_W / 2 + 0.117);
 
 const mask = new THREE.Mesh(
   new THREE.BoxGeometry(9.4, 2.6, 0.25),
-  new THREE.MeshStandardMaterial({ color: 0x080d1a, roughness: 0.9, envMapIntensity: 0.08 })
+  new THREE.MeshStandardMaterial({ color: 0x232f47, roughness: 0.9, envMapIntensity: 0.15 })
 );
 mask.position.set(0, 1.95, DECK_END_Z - 1.25);
 scene.add(mask);
+const maskUnit = new THREE.Mesh(
+  new THREE.BoxGeometry(3.6, 1.15, 0.12),
+  new THREE.MeshStandardMaterial({ color: 0x1c2942, roughness: 0.7, envMapIntensity: 0.2 })
+);
+maskUnit.position.set(0, 1.2, HEAD_PIN_Z + 1.05);
+scene.add(maskUnit);
+const maskTrim = new THREE.Mesh(
+  new THREE.BoxGeometry(3.6, 0.035, 0.13),
+  new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.3, 1.7), toneMapped: false })
+);
+maskTrim.position.set(0, 0.64, HEAD_PIN_Z + 1.05);
+scene.add(maskTrim);
 const sign = new THREE.Mesh(
-  new THREE.PlaneGeometry(4.4, 1.1),
+  new THREE.PlaneGeometry(2.6, 0.65),
   new THREE.MeshBasicMaterial({ map: signTexture(), toneMapped: false })
 );
-sign.position.set(0, 2.12, DECK_END_Z - 1.11);
+sign.position.set(0, 1.22, HEAD_PIN_Z + 1.12);
 scene.add(sign);
 const cushion = new THREE.Mesh(
   new THREE.BoxGeometry(1.85, 0.95, 0.18),
@@ -531,7 +590,7 @@ scene.add(cushion);
 [-1, 1].forEach(s => {
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(27, 3.6),
-    new THREE.MeshStandardMaterial({ color: 0x080d18, roughness: 0.95, envMapIntensity: 0.05 })
+    new THREE.MeshStandardMaterial({ color: 0x3d4c68, roughness: 0.95, envMapIntensity: 0.15 })
   );
   wall.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
   wall.position.set(s * 4.35, 1.8, -8);
@@ -546,7 +605,7 @@ scene.add(cushion);
   scene.add(strip2);
 });
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 27),
-  new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 1 }));
+  new THREE.MeshStandardMaterial({ color: 0x4d5a76, roughness: 1 }));
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.set(0, 3.55, -8);
 scene.add(ceiling);
@@ -559,10 +618,10 @@ scene.add(ceiling);
 
 /* ============================== pins & ball ============================== */
 const pinProfile = [
-  [0.000, 0.000], [0.028, 0.000], [0.034, 0.012], [0.045, 0.045],
-  [0.056, 0.085], [0.0605, 0.127], [0.058, 0.165], [0.050, 0.205],
-  [0.041, 0.235], [0.038, 0.255], [0.040, 0.285], [0.043, 0.310],
-  [0.040, 0.340], [0.030, 0.365], [0.015, 0.378], [0.000, 0.381]
+  [0.000, 0.000], [0.028, 0.000], [0.034, 0.012], [0.047, 0.045],
+  [0.058, 0.085], [0.0605, 0.127], [0.056, 0.165], [0.046, 0.205],
+  [0.033, 0.235], [0.026, 0.255], [0.027, 0.285], [0.033, 0.310],
+  [0.031, 0.340], [0.022, 0.365], [0.010, 0.378], [0.000, 0.381]
 ].map(p => new THREE.Vector2(p[0], p[1]));
 const pinGeo = new THREE.LatheGeometry(pinProfile, 44);
 const pinMat = new THREE.MeshPhysicalMaterial({
@@ -571,7 +630,7 @@ const pinMat = new THREE.MeshPhysicalMaterial({
 const stripeMat = new THREE.MeshPhysicalMaterial({
   color: 0xd81f3c, roughness: 0.2, clearcoat: 0.8, envMapIntensity: 0.7
 });
-const stripeGeo = new THREE.TorusGeometry(0.0392, 0.0036, 10, 40);
+const stripeGeo = new THREE.TorusGeometry(0.0278, 0.0032, 10, 40);
 
 function makePinMesh() {
   const group = new THREE.Group();
@@ -589,16 +648,59 @@ function makePinMesh() {
   return group;
 }
 
-/* Current ball (Stage 2 adds the picker; default is the Phaze II Alson is eyeing) */
-const currentBall = {
-  name: 'PHAZE II', brand: 'STORM',
-  cover: 'solid', coverMult: 1.10, rg: 2.48, diff: 0.051,
-  design: {
-    base: ['#160b33', '#2b0f5e', '#0d2560', '#100826'],
-    swirl: ['#6d28d9', '#1d4ed8', '#9333ea', '#0ea5e9', '#c026d3', '#312e81'],
-    name: 'PHAZE II', brand: 'S T O R M', logo: '#f5f3ff', logoSub: '#c4b5fd'
-  }
-};
+/* ============================== ball picker (Stage 2) ============================== */
+/* specs are real 15 lb numbers; coverMult maps coverstock grip into the friction model */
+const BALLS = [
+  { id:'aspire', cat:'Spare', name:'ASPIRE', brand:'MOTIV', owned:true,
+    cover:'Polyester', core:'Tyro', rg:2.75, diff:0.028, finish:'6000-grit polish', oil:'spare / dry', coverMult:0.22,
+    design:{ base:['#062a2e','#0b3d42','#04181c','#0a2e33'], swirl:['#14b8a6','#0ea5e9','#2dd4bf','#164e63','#5eead4'], name:'ASPIRE', brand:'M O T I V', logo:'#f0fdfa', logoSub:'#99f6e4' } },
+  { id:'white-dot', cat:'Spare', name:'WHITE DOT', brand:'COLUMBIA 300',
+    cover:'Polyester', core:'Bullet', rg:2.65, diff:0.010, finish:'Crown Factory Polish', oil:'spare / dry', coverMult:0.22,
+    design:{ base:['#e8e6df','#f5f3ec','#d8d4c8','#efece2'], swirl:['#ffffff','#dc2626','#f8fafc','#b91c1c','#e2e8f0'], name:'WHITE DOT', brand:'COLUMBIA 300', logo:'#1e293b', logoSub:'#dc2626' } },
+  { id:'ice', cat:'Spare', name:'ICE', brand:'STORM',
+    cover:'Polyester', core:'3-piece', rg:2.65, diff:0.008, finish:'3500-grit polish', oil:'spare / dry', coverMult:0.24,
+    design:{ base:['#0b2a5e','#123c82','#081c40','#0e3370'], swirl:['#38bdf8','#e0f2fe','#2563eb','#7dd3fc','#1d4ed8'], name:'ICE', brand:'S T O R M', logo:'#f0f9ff', logoSub:'#bae6fd' } },
+  { id:'tropical-surge', cat:'Beginner', name:'TROPICAL SURGE', brand:'STORM', owned:true,
+    cover:'Reactor Pearl', core:'Surge', rg:2.58, diff:0.024, finish:'1500-grit polished', oil:'light to medium', coverMult:0.78,
+    design:{ base:['#4a0e2e','#6d123f','#38081f','#5c0f36'], swirl:['#ec4899','#f43f5e','#f472b6','#be185d','#fb7185','#9d174d'], name:'TROPICAL SURGE', brand:'S T O R M', logo:'#fff1f2', logoSub:'#fbcfe8' } },
+  { id:'raw-hammer', cat:'Beginner', name:'RAW HAMMER', brand:'HAMMER',
+    cover:'Juiced Pearl', core:'Raw', rg:2.51, diff:0.040, finish:'500/1000/2000 + polish', oil:'light to medium', coverMult:0.85,
+    design:{ base:['#111827','#1f2937','#0a0f1a','#182234'], swirl:['#f59e0b','#374151','#fbbf24','#111827','#d97706'], name:'RAW HAMMER', brand:'H A M M E R', logo:'#fef3c7', logoSub:'#fcd34d' } },
+  { id:'hustle-mm', cat:'Beginner', name:'HUSTLE M+M', brand:'ROTO GRIP',
+    cover:'VTC Pearl', core:'Hustle', rg:2.53, diff:0.030, finish:'1500-grit polished', oil:'dry to medium', coverMult:0.82,
+    design:{ base:['#2e1065','#3b1478','#200a4a','#34106e'], swirl:['#a78bfa','#f472b6','#8b5cf6','#ec4899','#c4b5fd'], name:'HUSTLE M+M', brand:'ROTO GRIP', logo:'#f5f3ff', logoSub:'#ddd6fe' } },
+  { id:'phaze-ii', cat:'Mid', name:'PHAZE II', brand:'STORM',
+    cover:'TX-16 Solid', core:'Velocity', rg:2.48, diff:0.051, finish:'3000-grit', oil:'medium to medium-heavy', coverMult:1.10,
+    design:{ base:['#160b33','#2b0f5e','#0d2560','#100826'], swirl:['#6d28d9','#1d4ed8','#9333ea','#0ea5e9','#c026d3','#312e81'], name:'PHAZE II', brand:'S T O R M', logo:'#f5f3ff', logoSub:'#c4b5fd' } },
+  { id:'venom-shock', cat:'Mid', name:'VENOM SHOCK', brand:'MOTIV',
+    cover:'Turmoil MFS Reactive', core:'Gear', rg:2.48, diff:0.034, finish:'4000-grit', oil:'light to medium', coverMult:1.02,
+    design:{ base:['#052e16','#14532d','#04220f','#0b3d20'], swirl:['#22c55e','#84cc16','#16a34a','#a3e635','#15803d'], name:'VENOM SHOCK', brand:'M O T I V', logo:'#f0fdf4', logoSub:'#bbf7d0' } },
+  { id:'black-widow-2', cat:'Mid', name:'BLACK WIDOW 2.0 HYBRID', brand:'HAMMER',
+    cover:'Aggression Hybrid', core:'Gas Mask', rg:2.50, diff:0.058, mb:0.016, finish:'500/1000/2000 + polish', oil:'medium', coverMult:1.08,
+    design:{ base:['#0a0a0a','#171717','#050505','#121212'], swirl:['#dc2626','#262626','#991b1b','#404040','#ef4444'], name:'BLACK WIDOW 2.0', brand:'H A M M E R', logo:'#fee2e2', logoSub:'#fca5a5' } },
+  { id:'equinox-hybrid', cat:'High-end', name:'EQUINOX HYBRID', brand:'STORM',
+    cover:'A2S Hybrid Reactive', core:'Solarion A.I.', rg:2.48, diff:0.054, mb:0.018, finish:'Power Edge', oil:'medium to medium-heavy', coverMult:1.14,
+    design:{ base:['#1e1b4b','#312e81','#171233','#26215e'], swirl:['#818cf8','#f472b6','#6366f1','#e879f9','#a5b4fc'], name:'EQUINOX HYBRID', brand:'S T O R M', logo:'#eef2ff', logoSub:'#c7d2fe' } },
+  { id:'ion-max-pearl', cat:'High-end', name:'ION MAX PEARL', brand:'STORM',
+    cover:'NRG Pearl', core:'Element Max A.I.', rg:2.47, diff:0.055, mb:0.014, finish:'Power Edge', oil:'medium to medium-heavy', coverMult:1.10,
+    design:{ base:['#082f49','#0c4a6e','#062238','#0a3d5c'], swirl:['#22d3ee','#facc15','#0ea5e9','#fde047','#67e8f9'], name:'ION MAX PEARL', brand:'S T O R M', logo:'#ecfeff', logoSub:'#a5f3fc' } },
+  { id:'bionic', cat:'High-end', name:'BIONIC', brand:'STORM',
+    cover:'NRG Hybrid', core:'Torsion A.I.', rg:2.47, diff:0.050, finish:'4000-grit', oil:'medium to heavy', coverMult:1.16,
+    design:{ base:['#3b0764','#581c87','#2a0450','#47106e'], swirl:['#c084fc','#22d3ee','#a855f7','#67e8f9','#e9d5ff'], name:'BIONIC', brand:'S T O R M', logo:'#faf5ff', logoSub:'#e9d5ff' } },
+  { id:'intense-collision', cat:'High-end', name:'INTENSE COLLISION', brand:'DV8',
+    cover:'HK22C2 Havoc Pearl', core:'Collision', rg:2.462, diff:0.052, mb:0.019, finish:'500/1000/1500 + polish', oil:'medium to medium-heavy', coverMult:1.12,
+    design:{ base:['#431407','#7c2d12','#331004','#5e2008'], swirl:['#fb923c','#facc15','#ea580c','#fdba74','#f97316'], name:'INTENSE COLLISION', brand:'D V 8', logo:'#fff7ed', logoSub:'#fed7aa' } },
+  { id:'black-widow-3', cat:'High-end', name:'BLACK WIDOW 3.0', brand:'HAMMER',
+    cover:'HK22 Aggression Solid', core:'Gas Mask', rg:2.50, diff:0.058, mb:0.016, finish:'2000-grit', oil:'medium-heavy', coverMult:1.20,
+    design:{ base:['#0c0a09','#1c1917','#080606','#141110'], swirl:['#b91c1c','#44403c','#7f1d1d','#78716c','#dc2626'], name:'BLACK WIDOW 3.0', brand:'H A M M E R', logo:'#fef2f2', logoSub:'#fecaca' } },
+  { id:'zen-25', cat:'High-end', name:'ZEN 25', brand:'900 GLOBAL',
+    cover:'RB 83 Pearl', core:'Meditate A.I.', rg:2.48, diff:0.053, finish:'1500-grit polished', oil:'medium to medium-heavy', coverMult:1.08,
+    design:{ base:['#500724','#831843','#3d051b','#67102f'], swirl:['#f9a8d4','#f472b6','#fbcfe8','#ec4899','#fce7f3'], name:'ZEN 25', brand:'900 GLOBAL', logo:'#fdf2f8', logoSub:'#fbcfe8' } },
+  { id:'nightmare', cat:'Legacy', name:'NIGHTMARE', brand:'DV8', owned:true,
+    cover:'Class 8 Solid Reactive', core:'Nightmare', rg:2.505, diff:0.052, mb:0.013, finish:'500/1000/4000 Siaair', oil:'medium to heavy', coverMult:1.18,
+    design:{ base:['#111827','#1e293b','#0b1120','#16213a'], swirl:['#64748b','#dc2626','#94a3b8','#991b1b','#475569'], name:'NIGHTMARE', brand:'D V 8', logo:'#f1f5f9', logoSub:'#cbd5e1' } },
+];
+const currentBall = { ...BALLS.find(b => b.id === 'phaze-ii') };
 
 const ballGroup = new THREE.Group();
 const ballMesh = new THREE.Mesh(
@@ -698,10 +800,11 @@ function staticBox(hx, hy, hz, x, y, z, mat = physLane) {
 }
 staticBox(LANE_W / 2, 0.06, 9.85, 0, -0.06, -9.72);                 // lane + deck
 staticBox(2.2, 0.06, 2.6, 0, -0.062, 2.58);                          // approach
-[-1, 1].forEach(s => staticBox(0.16, 0.03, 9.85, s * (LANE_W / 2 + 0.133), -0.15, -9.72)); // gutter floors
+[-1, 1].forEach(s => staticBox(0.16, 0.03, 11.0, s * (LANE_W / 2 + 0.133), -0.15, -9.55)); // gutter floors, approach to pit
 [-1, 1].forEach(s => staticBox(0.05, 0.55, 10.35, s * 0.845, 0.35, -10.2));                 // side walls / kickbacks
 staticBox(0.95, 0.06, 0.55, 0, -0.38, DECK_END_Z - 0.48);            // pit floor (gap behind deck)
 staticBox(0.95, 0.55, 0.1, 0, 0.55, DECK_END_Z - 0.92);              // back cushion, behind the pit
+[-1, 1].forEach(s => staticBox(0.05, 0.85, 2.1, s * 0.845, 0.85, -19.5));  // tall deck/pit walls: pins stay home
 
 const ballBody = new CANNON.Body({
   mass: 6.35, material: physBall, shape: new CANNON.Sphere(BALL_R),
@@ -728,8 +831,8 @@ function rackPins() {
     });
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.028, 0.016, 0.028)), new CANNON.Vec3(0, -0.124, 0));
     body.addShape(new CANNON.Sphere(0.0605), new CANNON.Vec3(0, -0.013, 0));
-    body.addShape(new CANNON.Sphere(0.050), new CANNON.Vec3(0, 0.070, 0));
-    body.addShape(new CANNON.Sphere(0.043), new CANNON.Vec3(0, 0.172, 0));
+    body.addShape(new CANNON.Sphere(0.042), new CANNON.Vec3(0, 0.070, 0));
+    body.addShape(new CANNON.Sphere(0.034), new CANNON.Vec3(0, 0.172, 0));
     body.position.set(pos.x, 0.14, pos.z);
     world.addBody(body);
     mesh.position.copy(body.position);
@@ -1137,7 +1240,7 @@ VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV
 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV
 VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV`;
 const Sound = {
-  ctx: null, master: null, muted: false, rollNodes: null, crashBuf: null,
+  ctx: null, master: null, muted: false, rollNodes: null, crashBuf: null, crashGain: null,
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1232,6 +1335,7 @@ const Sound = {
       g.gain.value = 0.95 * v;
       src.connect(g).connect(this.master);
       src.start();
+      this.crashGain = g;
       return;
     }
     this.burst({ dur: 0.3, freq: 800, q: 0.5, gain: 0.4 * v });
@@ -1259,6 +1363,28 @@ const Sound = {
     o.start(t); o.stop(t + 2);
     this.burst({ dur: 1.7, freq: 420, q: 0.4, gain: 0.014 });
   },
+  gutterNodes: null,
+  gutterHit() {
+    if (!this.ctx || this.gutterNodes) return;
+    this.clunk();
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer(); src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 340; f.Q.value = 1.1;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, this.ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0.11, this.ctx.currentTime + 0.12);
+    src.connect(f).connect(g).connect(this.master);
+    src.start();
+    this.gutterNodes = { src, g };
+  },
+  gutterStop() {
+    if (!this.gutterNodes) return;
+    const { src, g } = this.gutterNodes;
+    g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+    setTimeout(() => { try { src.stop(); } catch (e) {} }, 350);
+    this.gutterNodes = null;
+  },
   clunk() {
     this.burst({ dur: 0.13, freq: 120, q: 1, gain: 0.22, type: 'lowpass' });
   }
@@ -1281,7 +1407,7 @@ const setter = { active: false, start: 0, plan: 'fresh', standing: [], pushed: n
 const throwBtn = document.getElementById('throwBtn');
 const scorecardEl = document.getElementById('scorecard');
 let aimX = xOfBoard(15);
-let simNow = 0, throwSim = 0, impactSim = 0, resultShown = false, gutteredBeforePins = false;
+let simNow = 0, throwSim = 0, impactSim = 0, resultShown = false, gutteredBeforePins = false, crashScaled = false;
 const BALL_START_Z = 0.55;
 
 /* release settings — Alson's own release is lower-rev two-handed; defaults match that */
@@ -1360,6 +1486,44 @@ revSlider.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.init
 revSlider.addEventListener('input', () => setRev(parseFloat(revSlider.value)));
 setRev(release.revRpm);
 
+/* ---- ball picker logic ---- */
+const pickerEl = document.getElementById('picker');
+const pickerList = document.getElementById('pickerList');
+const ballBtnName = document.getElementById('ballBtnName');
+function renderPicker() {
+  let html = '', lastCat = '';
+  for (const b of BALLS) {
+    if (b.cat !== lastCat) { html += `<div class="catTitle">${b.cat}</div>`; lastCat = b.cat; }
+    const d = b.design;
+    html += `<button class="ballCard${b.id === currentBall.id ? ' sel' : ''}" data-ball="${b.id}">
+      <div class="ballDot" style="background:radial-gradient(circle at 32% 28%, ${d.swirl[0]}, ${d.base[1]} 55%, ${d.base[2]})"></div>
+      <div>
+        <div class="bd">${b.brand}</div>
+        <div class="nm">${b.name}${b.owned ? '<span class="ownBadge">YOURS</span>' : ''}</div>
+        <div class="spec">${b.cover} · ${b.core} core<br>RG ${b.rg} · diff ${b.diff}${b.mb ? ' · MB ' + b.mb : ''} · ${b.finish}<br>oil: ${b.oil}</div>
+      </div>
+    </button>`;
+  }
+  pickerList.innerHTML = html;
+  pickerList.querySelectorAll('.ballCard').forEach(card => {
+    card.addEventListener('click', () => { selectBall(card.dataset.ball); pickerEl.classList.remove('open'); });
+  });
+}
+function selectBall(id) {
+  const b = BALLS.find(x => x.id === id);
+  if (!b) return;
+  Object.assign(currentBall, b);
+  ballMesh.material.map = ballTexture(b.design);
+  ballMesh.material.needsUpdate = true;
+  ballBtnName.textContent = b.name;
+  Sound.click();
+}
+document.getElementById('ballBtn').addEventListener('click', () => {
+  Sound.init(); renderPicker(); pickerEl.classList.add('open');
+});
+document.getElementById('pickerClose').addEventListener('click', () => pickerEl.classList.remove('open'));
+window.__selectBall = selectBall;
+
 function resetBall() {
   ballBody.velocity.setZero();
   ballBody.angularVelocity.setZero();
@@ -1405,6 +1569,7 @@ function doThrow(opts = {}) {
   throwSim = simNow;
   impactSim = 0;
   gutteredBeforePins = false;
+  crashScaled = false;
   throwDist = 0;
   trailClear();
   hint.style.opacity = 0;
@@ -1597,11 +1762,14 @@ function finishSetter() {
     p.body.sleep();
   });
   banner.classList.remove('show');
+  banner.classList.remove('celebrate');
   if (setter.plan === 'over') {
     game.over = true;
     state = 'over';
     const total = computeCumulative()[9];
-    banner.innerHTML = 'GAME OVER<small>final score ' + total + ' · rem lanes approves</small>';
+    banner.innerHTML = '<span class="word">GAME OVER · ' + total + '</span>';
+    banner.classList.add('celebrate');
+    confettiBurst(90);
     banner.classList.add('show');
     renderScorecard();
     return;
@@ -1618,30 +1786,51 @@ function finishSetter() {
   renderScorecard();
 }
 
+function confettiBurst(n) {
+  const colors = ['#22d3ee', '#f472b6', '#facc15', '#a78bfa', '#34d399', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    d.style.animationDelay = (Math.random() * 0.35) + 's';
+    d.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3800);
+  }
+}
 function showResult() {
   resultShown = true;
   Sound.stopRoll();
+  Sound.gutterStop();
   const down = standingBeforeThrow - countStanding();
   pinsDownEl.textContent = down;
-  let main, sub;
-  if (down === 10 && standingBeforeThrow === 10) { main = 'STRIKE!'; sub = 'all ten · rem lanes approves'; }
-  else if (down === standingBeforeThrow && down > 0) { main = 'SPARE!'; sub = 'cleaned it up'; }
-  else if (down === 0 && gutteredBeforePins) { main = 'GUTTER'; sub = 'the channel claims another'; }
-  else if (down === 0) { main = '0 PINS'; sub = 'a clean whiff'; }
-  else if (down >= 8) { main = down + ' PINS'; sub = 'so close to glory'; }
-  else { main = down + (down === 1 ? ' PIN' : ' PINS'); sub = 'the machine is coming'; }
-  banner.innerHTML = main + '<small>' + sub + '</small>';
+  let main, celebrate = false;
+  if (down === 10 && standingBeforeThrow === 10) { main = 'STRIKE!'; celebrate = true; }
+  else if (down === standingBeforeThrow && down > 0) { main = 'SPARE!'; celebrate = true; }
+  else if (down === 0 && gutteredBeforePins) main = 'GUTTER';
+  else if (down === 0) main = '0 PINS';
+  else main = down + (down === 1 ? ' PIN' : ' PINS');
+  banner.innerHTML = '<span class="word">' + main + '</span>';
+  banner.classList.toggle('celebrate', celebrate);
   banner.classList.add('show');
+  if (celebrate) confettiBurst(main === 'STRIKE!' ? 90 : 45);
   if (statTrack) {
     lastStats = { ...statTrack, pinsDown: down };
-    const s = lastStats;
+    const st = lastStats;
+    const cell = (num, lab) => `<div class="cell"><div class="num">${num}</div><div class="lab">${lab}</div></div>`;
     statsEl.innerHTML =
-      `<div class="hd">last throw · ${currentBall.name}</div>` +
-      `release <b>${(s.releaseSpeed * 2.237).toFixed(1)} mph</b> · <b>${s.rev} rpm</b> · <b>${Math.abs(s.axis)}°${s.axis > 5 ? ' L' : s.axis < -5 ? ' R' : ''}</b><br>` +
-      (s.breakpointBoard != null ? `breakpoint <b>board ${s.breakpointBoard.toFixed(0)}</b><br>` : '') +
-      (s.entryBoard != null
-        ? `entry <b>board ${s.entryBoard.toFixed(1)}</b> · <b>${s.entryAngle.toFixed(1)}°</b> · <b>${s.speedAtPins.toFixed(1)} mph</b>`
-        : 'never reached the pocket');
+      `<div class="hd">last throw · ${currentBall.name}</div><div class="grid">` +
+      cell(`${(st.releaseSpeed * 2.237).toFixed(1)}<small> mph</small>`, 'release') +
+      cell(`${st.rev}<small> rpm</small>`, 'rev rate') +
+      cell(`${Math.abs(st.axis)}°${st.axis > 5 ? '<small> L</small>' : st.axis < -5 ? '<small> R</small>' : ''}`, 'spin') +
+      (st.entryBoard != null
+        ? cell(`${st.entryBoard.toFixed(1)}`, 'entry board') +
+          cell(`${st.entryAngle.toFixed(1)}°`, 'entry angle') +
+          cell(`${st.speedAtPins.toFixed(1)}<small> mph</small>`, 'at pins')
+        : '') +
+      `</div>`;
     statsEl.classList.add('show');
   }
   const plan = recordRoll(down);
@@ -1699,7 +1888,7 @@ addEventListener('keydown', e => {
 
 /* ============================== main loop (fixed-step physics) ============================== */
 const clock = new THREE.Clock();
-const camPos = new THREE.Vector3(0, 1.62, 3.55);
+const camPos = new THREE.Vector3(0, 1.35, 2.7);
 const camTarget = new THREE.Vector3(0, -0.35, -11);
 const STEP = 1 / 60;
 let accumulator = 0;
@@ -1721,7 +1910,10 @@ function stepPhysics() {
       }
       statTrack.prevZ = bp.z;
     }
-    if (!gutteredBeforePins && Math.abs(bp.x) > LANE_W / 2 + 0.02 && bp.z > HEAD_PIN_Z + 0.4) gutteredBeforePins = true;
+    if (!gutteredBeforePins && Math.abs(bp.x) > LANE_W / 2 + 0.02 && bp.z > HEAD_PIN_Z + 0.4) {
+      gutteredBeforePins = true;
+      Sound.stopRoll(); Sound.gutterHit();
+    }
     if (Math.abs(bp.x) > LANE_W / 2 + 0.02 && bp.z > HEAD_PIN_Z - 0.2) {
       bv.x *= 0.8;                                   // channel guides the ball straight
       ballBody.angularVelocity.y *= 0.8;
@@ -1730,15 +1922,41 @@ function stepPhysics() {
     Sound.setRoll(Math.hypot(bv.x, bv.z));
     if (!impactSim && bp.z < HEAD_PIN_Z + 0.25) {
       impactSim = simNow;
-      if (gutteredBeforePins) { Sound.stopRoll(); Sound.clunk(); }
+      if (gutteredBeforePins) { /* channel rumble carries into the pit */ }
       else Sound.pinCrash(Math.min(1, Math.hypot(bv.x, bv.z) / 7.5));
     }
   }
   world.step(STEP);
   simNow += STEP;
   if (state === 'rolling') {
+    const bp2 = ballBody.position;
+    if (bp2.z < DECK_END_Z) {           // pit swallows momentum, no sideways escapes
+      ballBody.velocity.x *= 0.9;
+      ballBody.velocity.z *= 0.94;
+      ballBody.angularVelocity.scale(0.9, ballBody.angularVelocity);
+    }
+    pins.forEach(p => {
+      const v = p.body.velocity, sp = v.length();
+      if (sp > 9) v.scale(9 / sp, v);
+    });
+  }
+  if (state === 'rolling') {
     const bp = ballBody.position;
     trailPush(bp.x, Math.max(bp.y, 0.02), bp.z);
+    if (impactSim && !crashScaled && simNow - impactSim > 0.35) {
+      crashScaled = true;
+      const hit = standingBeforeThrow - countStanding();
+      if (hit <= 2 && Sound.crashGain) {
+        // a pin or two: pull the crash right down, it should sound small
+        Sound.crashGain.gain.setTargetAtTime(0.16, Sound.ctx.currentTime, 0.05);
+      } else if (hit >= 5) {
+        // big hit: extra clatter tail on top of the recording
+        for (let i = 0; i < 5; i++) {
+          Sound.burst({ dur: 0.08, freq: 1100 + Math.random() * 1600, q: 1.5,
+            gain: 0.1, delay: Math.random() * 0.5 });
+        }
+      }
+    }
     const settled = impactSim && simNow - impactSim > 2.6;
     const gutterDone = gutteredBeforePins && bp.z < HEAD_PIN_Z - 1.2;
     if ((settled || gutterDone) && !resultShown) showResult();
@@ -1778,15 +1996,15 @@ function animate() {
 
   let wantPos, wantTarget;
   if (state === 'aiming') {
-    wantPos = new THREE.Vector3(aimX * 0.35, 1.62, 3.55);
-    wantTarget = new THREE.Vector3(aimX * 0.2, -0.15, -9);
+    wantPos = new THREE.Vector3(aimX * 0.35, 1.35, 2.7);
+    wantTarget = new THREE.Vector3(aimX * 0.2, -0.05, -8);
   } else if (state === 'setter' || state === 'over') {
-    wantPos = new THREE.Vector3(0, 1.65, -13.4);
+    wantPos = new THREE.Vector3(0, 1.0, -14.4);
     wantTarget = new THREE.Vector3(0, 0.2, HEAD_PIN_Z - 0.2);
   } else {
     const bp = ballBody.position;
     const cz = Math.max(bp.z + 3.8, -14.2);
-    wantPos = new THREE.Vector3(bp.x * 0.55, 1.5, Math.min(cz, 3.55));
+    wantPos = new THREE.Vector3(bp.x * 0.55, 1.45, Math.min(cz, 2.7));
     wantTarget = new THREE.Vector3(bp.x * 0.4, 0.3, Math.min(bp.z - 5, HEAD_PIN_Z + 0.3));
   }
   const k = 1 - Math.pow(0.0018, dt);
