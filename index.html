@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>REM LANES — 3D Bowling</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#05070d;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; }
+  #scene { position:fixed; inset:0; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:2;
+    background:radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(0,0,0,.58) 100%); }
+  canvas { display:block; }
+  .ui { position:fixed; pointer-events:none; color:#e8f4ff; z-index:5; }
+  #topbar { top:0; left:0; right:0; padding:14px 18px; display:flex; justify-content:space-between; align-items:flex-start; }
+  #title { font-size:20px; font-weight:800; letter-spacing:3px; color:#fff;
+    text-shadow:0 0 12px rgba(34,211,238,.9), 0 0 34px rgba(34,211,238,.45); }
+  #title span { color:#f472b6; text-shadow:0 0 12px rgba(244,114,182,.9), 0 0 34px rgba(244,114,182,.45); }
+  #subtitle { font-size:11px; letter-spacing:2px; color:#9fc6e8; margin-top:2px; text-transform:uppercase; }
+  #score { text-align:right; font-size:12px; letter-spacing:1.5px; color:#9fc6e8; text-transform:uppercase; }
+  #score b { display:block; font-size:26px; color:#fff; letter-spacing:0; }
+  #hint { bottom:96px; left:0; right:0; text-align:center; font-size:13px; letter-spacing:1.5px; color:#cfe9ff;
+    text-shadow:0 1px 8px rgba(0,0,0,.8); transition:opacity .4s; }
+  #banner { top:19%; left:0; right:0; text-align:center; font-size:54px; font-weight:900; letter-spacing:4px; color:#fff;
+    text-shadow:0 0 18px rgba(34,211,238,1), 0 0 60px rgba(34,211,238,.6);
+    opacity:0; transform:scale(.85); transition:opacity .25s, transform .25s; }
+  #banner.show { opacity:1; transform:scale(1); }
+  #banner small { display:block; font-size:15px; font-weight:600; letter-spacing:3px; color:#cfe9ff; margin-top:6px; }
+  #controls { bottom:0; left:0; right:0; padding:18px; display:flex; gap:12px; justify-content:center; }
+  button { pointer-events:auto; border:1px solid rgba(125,211,252,.55); background:rgba(8,25,47,.72);
+    color:#e8f4ff; font-size:15px; font-weight:700; letter-spacing:2px; padding:14px 30px; border-radius:999px;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); cursor:pointer; }
+  button:active { transform:scale(.96); }
+  #throwBtn { background:linear-gradient(135deg, rgba(8,145,178,.85), rgba(190,24,93,.75));
+    border-color:rgba(255,255,255,.35); box-shadow:0 0 22px rgba(34,211,238,.35); }
+  /* board readout chip */
+  #boardChip { bottom:148px; left:50%; transform:translateX(-50%); padding:6px 16px; border-radius:999px;
+    background:rgba(8,25,47,.66); border:1px solid rgba(125,211,252,.45);
+    font-size:13px; font-weight:700; letter-spacing:2px; color:#d9f3ff;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:opacity .3s; }
+  #boardChip b { color:#22d3ee; font-size:16px; }
+  /* last-throw stats */
+  #stats { left:14px; bottom:96px; padding:10px 14px; border-radius:14px; max-width:46vw;
+    background:rgba(8,25,47,.62); border:1px solid rgba(125,211,252,.35);
+    font-size:12px; line-height:1.55; letter-spacing:.6px; color:#cfe9ff;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    opacity:0; transition:opacity .4s; }
+  #stats.show { opacity:1; }
+  #stats .hd { font-size:10px; letter-spacing:2.5px; color:#7dd3fc; text-transform:uppercase; margin-bottom:2px; }
+  #stats b { color:#fff; }
+  /* scorecard strip */
+  #scorecard { top:64px; left:50%; transform:translateX(-50%); display:flex; gap:3px;
+    padding:5px; border-radius:12px; background:rgba(7,18,36,.62);
+    border:1px solid rgba(125,211,252,.35); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .frameCell { width:31px; text-align:center; border-radius:7px; padding:2px 0 3px;
+    background:rgba(13,38,66,.45); }
+  .frameCell.tenth { width:45px; }
+  .frameCell.now { background:linear-gradient(135deg, rgba(8,145,178,.75), rgba(190,24,93,.6));
+    box-shadow:0 0 10px rgba(34,211,238,.4); }
+  .frameCell .rolls { font-size:11px; font-weight:800; letter-spacing:1px; color:#fff; min-height:14px; }
+  .frameCell .cum { font-size:10px; font-weight:600; color:#9fc6e8; min-height:12px; }
+  .frameCell.now .cum { color:#e0f2fe; }
+  #muteBtn { top:14px; right:110px; padding:7px 12px; font-size:14px; letter-spacing:0; }
+  button:disabled { opacity:.35; }
+  /* release panel (right) */
+  #panel { right:10px; top:50%; transform:translateY(-50%); width:98px; padding:12px 10px 14px;
+    border-radius:18px; background:rgba(7,18,36,.68); border:1px solid rgba(125,211,252,.4);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    pointer-events:auto; text-align:center; transition:opacity .4s; z-index:6; }
+  #panel.dim { opacity:.25; pointer-events:none; }
+  .panelTitle { font-size:11px; font-weight:800; letter-spacing:3px; color:#fff;
+    text-shadow:0 0 10px rgba(34,211,238,.8); margin-bottom:8px; }
+  .panelLabel { font-size:9px; letter-spacing:2px; color:#7dd3fc; text-transform:uppercase; margin:8px 0 6px; }
+  #angleGrid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .angleBtn { padding:5px 0 3px; border-radius:10px; border:1px solid rgba(125,211,252,.3);
+    background:rgba(13,38,66,.55); color:#bfe6ff; cursor:pointer; }
+  .angleBtn svg { display:block; margin:0 auto; }
+  .angleBtn .deg { font-size:9px; font-weight:700; letter-spacing:.5px; }
+  .angleBtn.sel { background:linear-gradient(135deg, rgba(8,145,178,.9), rgba(190,24,93,.8));
+    border-color:rgba(255,255,255,.5); color:#fff; box-shadow:0 0 12px rgba(34,211,238,.45); }
+  #revMeter { position:relative; width:36px; height:132px; margin:2px auto 4px; border-radius:10px;
+    background:rgba(13,38,66,.65); border:1px solid rgba(125,211,252,.35); overflow:hidden; cursor:pointer; }
+  #revFill { position:absolute; left:0; right:0; bottom:0; height:36%;
+    background:linear-gradient(to top, #0891b2, #22d3ee 55%, #f472b6); opacity:.85; }
+  #revThumb { position:absolute; left:2px; right:2px; height:3px; border-radius:2px; background:#fff;
+    box-shadow:0 0 8px rgba(255,255,255,.9); bottom:36%; }
+  #revVal { font-size:14px; font-weight:800; color:#fff; letter-spacing:.5px; }
+  #revVal small { font-size:9px; color:#7dd3fc; letter-spacing:1.5px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/",
+  "cannon-es": "./node_modules/cannon-es/dist/cannon-es.js"
+} }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="vignette"></div>
+<div class="ui" id="topbar">
+  <div>
+    <div id="title">REM <span>LANES</span></div>
+    <div id="subtitle">real-time 3d bowling</div>
+  </div>
+  <div id="score">pins down<b id="pinsDown">–</b></div>
+</div>
+<div class="ui" id="scorecard"></div>
+<button class="ui" id="muteBtn" title="sound on/off">🔊</button>
+<div class="ui" id="banner"></div>
+<div class="ui" id="boardChip">BOARD <b id="boardNum">13</b></div>
+<div class="ui" id="stats"></div>
+<div class="ui" id="hint">drag to position &nbsp;·&nbsp; flick up to throw</div>
+<div class="ui" id="panel">
+  <div class="panelTitle">RELEASE</div>
+  <div class="panelLabel">spin angle</div>
+  <div id="angleGrid"></div>
+  <div class="panelLabel">rev rate</div>
+  <div id="revMeter"><div id="revFill"></div><div id="revThumb"></div></div>
+  <div id="revVal">280 <small>RPM</small></div>
+</div>
+<div class="ui" id="controls">
+  <button id="resetBtn">NEW GAME</button>
+  <button id="throwBtn">THROW</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as CANNON from 'cannon-es';
+
+/* ============================== constants ============================== */
+const LANE_W = 1.054;
+const BOARD_W = LANE_W / 39;
+const HEAD_PIN_Z = -18.288;
+const DECK_END_Z = -19.55;
+const BALL_R = 0.109;
+const PIN_SPACING = 0.3048;
+const PIN_ROW_DZ = PIN_SPACING * Math.sin(Math.PI / 3);
+const boardOf = x => 20 - x / BOARD_W;          // board 1 = right edge (RH convention)
+const xOfBoard = b => (20 - b) * BOARD_W;
+
+/* ============================== renderer ============================== */
+const container = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const __pr = parseFloat(new URLSearchParams(location.search).get('pr'));
+renderer.setPixelRatio(__pr > 0 ? __pr : Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070d);
+scene.fog = new THREE.Fog(0x05070d, 16, 40);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 80);
+camera.position.set(0, 2.05, 5.15);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.5, 0.88);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+/* ============================== lights ============================== */
+scene.add(new THREE.HemisphereLight(0x8fb8dd, 0x2a1c10, 0.32));
+
+const pinSpot = new THREE.SpotLight(0xfff1d6, 95, 30, 0.62, 0.5, 2.0);
+pinSpot.position.set(0, 4.6, -14.2);
+pinSpot.target.position.set(0, 0, HEAD_PIN_Z - 0.4);
+pinSpot.castShadow = true;
+pinSpot.shadow.mapSize.set(2048, 2048);
+pinSpot.shadow.bias = -0.0004;
+pinSpot.shadow.camera.near = 1; pinSpot.shadow.camera.far = 16;
+scene.add(pinSpot, pinSpot.target);
+
+const laneGlow = new THREE.PointLight(0xbfd9ff, 13, 15, 1.8);
+laneGlow.position.set(0, 3.1, -6);
+scene.add(laneGlow);
+
+const approachGlow = new THREE.PointLight(0xffe3c0, 9, 11, 1.8);
+approachGlow.position.set(0, 3.0, 2.6);
+scene.add(approachGlow);
+
+const pinkRim = new THREE.PointLight(0xf472b6, 7, 12, 2.0);
+pinkRim.position.set(0, 2.45, -19.15);
+scene.add(pinkRim);
+
+/* ============================== textures ============================== */
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+function laneTexture() {
+  const W = 1024, H = 2048;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const boards = 39, bw = W / boards;
+  const yFor = metresFromFoul => H * (1 - metresFromFoul / 19.5);
+  for (let i = 0; i < boards; i++) {
+    const tone = 0.86 + Math.random() * 0.26;
+    g.fillStyle = `rgb(${Math.round(196 * tone)},${Math.round(146 * tone)},${Math.round(92 * tone)})`;
+    g.fillRect(i * bw, 0, bw + 1, H);
+    for (let s = 0; s < 46; s++) {
+      const x = i * bw + Math.random() * bw;
+      g.strokeStyle = Math.random() < 0.72
+        ? `rgba(110,66,28,${0.05 + Math.random() * 0.13})`
+        : `rgba(255,226,180,${0.05 + Math.random() * 0.10})`;
+      g.lineWidth = 0.6 + Math.random() * 1.6;
+      g.beginPath();
+      let px = x; g.moveTo(px, -20);
+      for (let y = 0; y <= H; y += 128) { px += (Math.random() - 0.5) * 3; g.lineTo(px, y); }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(90,52,20,0.55)';
+    g.fillRect(i * bw, 0, 1.4, H);
+  }
+  const deckY = yFor(18.2);
+  const grad = g.createLinearGradient(0, 0, 0, deckY);
+  grad.addColorStop(0, 'rgba(70,44,20,0.38)');
+  grad.addColorStop(1, 'rgba(70,44,20,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, W, deckY);
+  g.fillStyle = 'rgba(74,40,16,0.92)';
+  [5, 10, 15, 20, 25, 30, 35].forEach((board, idx) => {
+    const cx = (board - 0.5) * bw;
+    const dist = 3.9 + Math.abs(idx - 3) * -0.22 + 0.66;
+    const tipY = yFor(dist + 0.55), baseY = yFor(dist - 0.55);
+    const wHalf = bw * 0.72;
+    g.beginPath();
+    g.moveTo(cx, tipY);
+    g.lineTo(cx + wHalf, baseY);
+    g.lineTo(cx + wHalf * 0.34, baseY);
+    g.lineTo(cx + wHalf * 0.34, baseY + 26);
+    g.lineTo(cx - wHalf * 0.34, baseY + 26);
+    g.lineTo(cx - wHalf * 0.34, baseY);
+    g.lineTo(cx - wHalf, baseY);
+    g.closePath(); g.fill();
+  });
+  g.fillStyle = 'rgba(74,40,16,0.9)';
+  [5, 10, 15, 20, 25, 30, 35].forEach(board => {
+    g.beginPath(); g.arc((board - 0.5) * bw, yFor(2.05), 7, 0, Math.PI * 2); g.fill();
+  });
+  [8, 20, 32].forEach(board => {
+    g.beginPath(); g.arc((board - 0.5) * bw, yFor(10.4), 6, 0, Math.PI * 2); g.fill();
+  });
+  g.fillStyle = '#241407';
+  g.fillRect(0, H - 14, W, 14);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function woodTexture(base, dark, light) {
+  const W = 512, H = 512;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, W, H);
+  const bw = W / 14;
+  for (let i = 0; i < 14; i++) {
+    g.fillStyle = Math.random() < 0.5 ? dark : light;
+    g.globalAlpha = 0.12 + Math.random() * 0.2;
+    g.fillRect(i * bw, 0, bw, H);
+    g.globalAlpha = 1;
+    for (let s = 0; s < 26; s++) {
+      g.strokeStyle = `rgba(40,22,8,${0.05 + Math.random() * 0.12})`;
+      g.lineWidth = 0.7 + Math.random() * 1.4;
+      const x = i * bw + Math.random() * bw;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (Math.random() - 0.5) * 6, H); g.stroke();
+    }
+    g.fillStyle = 'rgba(30,16,5,0.6)'; g.fillRect(i * bw, 0, 1.5, H);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+/* Ball design: asymmetric swirl + logo band + marker dot, so rotation reads clearly.
+   Stage 2 will generate these per ball from the catalogue. */
+function ballTexture(design) {
+  const W = 1024, H = 512;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const base = g.createLinearGradient(0, 0, W, H);
+  design.base.forEach((col, i) => base.addColorStop(i / (design.base.length - 1), col));
+  g.fillStyle = base; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) {
+    g.strokeStyle = design.swirl[i % design.swirl.length];
+    g.globalAlpha = 0.10 + Math.random() * 0.30;
+    g.lineWidth = 3 + Math.random() * 26;
+    g.lineCap = 'round';
+    const y0 = Math.random() * H, amp = 30 + Math.random() * 130, ph = Math.random() * 9;
+    g.beginPath();
+    for (let x = -40; x <= W + 40; x += 16) {
+      const y = y0 + Math.sin(x / 190 + ph) * amp + Math.sin(x / 57 + ph * 2) * 14;
+      x === -40 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`;
+    g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
+  }
+  // logo band text, twice around the equator
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  [W * 0.25, W * 0.75].forEach(cx => {
+    g.font = '900 64px -apple-system, Helvetica, Arial, sans-serif';
+    g.shadowColor = 'rgba(0,0,0,0.65)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
+    g.fillStyle = design.logo;
+    g.fillText(design.name, cx, H * 0.52);
+    g.font = '700 30px -apple-system, Helvetica, Arial, sans-serif';
+    g.fillStyle = design.logoSub;
+    g.fillText(design.brand, cx, H * 0.52 + 52);
+    g.shadowBlur = 0; g.shadowOffsetY = 0;
+  });
+  // bright marker dot (like a PAP marker) — makes revs visible
+  g.beginPath(); g.arc(W * 0.25, H * 0.24, 17, 0, Math.PI * 2);
+  g.fillStyle = '#22d3ee'; g.fill();
+  g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
+  g.beginPath(); g.arc(W * 0.75, H * 0.76, 11, 0, Math.PI * 2);
+  g.fillStyle = '#f472b6'; g.fill();
+  g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function signTexture() {
+  const W = 1536, H = 384;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#070a16'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 190px -apple-system, Helvetica, Arial, sans-serif';
+  g.shadowColor = '#22d3ee'; g.shadowBlur = 46;
+  g.fillStyle = '#d9f7ff';
+  g.fillText('REM', W / 2 - 330, H / 2 + 6);
+  g.shadowColor = '#f472b6';
+  g.fillStyle = '#ffe3f1';
+  g.fillText('LANES', W / 2 + 300, H / 2 + 6);
+  g.shadowBlur = 0;
+  g.font = '600 40px -apple-system, Helvetica, Arial, sans-serif';
+  g.fillStyle = 'rgba(180,220,255,0.85)';
+  g.fillText('· EST. 2026 ·', W / 2, H - 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* ============================== alley build ============================== */
+const laneTex = laneTexture();
+const laneMat = new THREE.MeshPhysicalMaterial({
+  map: laneTex, roughness: 0.21, metalness: 0,
+  clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.42
+});
+const laneGeo = new THREE.PlaneGeometry(LANE_W, 19.5);
+
+function makeLane(x, dim) {
+  const m = new THREE.Mesh(laneGeo, dim
+    ? new THREE.MeshPhysicalMaterial({ map: laneTex, color: 0x777777, roughness: 0.3, clearcoat: 0.4, envMapIntensity: 0.3 })
+    : laneMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0, -9.73);
+  m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+makeLane(0, false);
+makeLane(-1.66, true); makeLane(1.66, true);
+makeLane(-3.32, true); makeLane(3.32, true);
+
+const approachTex = woodTexture('#6f4525', '#57351a', '#7d5029');
+approachTex.repeat.set(9, 3);
+const approach = new THREE.Mesh(
+  new THREE.PlaneGeometry(9.4, 5.2),
+  new THREE.MeshStandardMaterial({ map: approachTex, roughness: 0.5, envMapIntensity: 0.25 })
+);
+approach.rotation.x = -Math.PI / 2;
+approach.position.set(0, -0.001, 2.58);
+approach.receiveShadow = true;
+scene.add(approach);
+
+const gutterMat = new THREE.MeshStandardMaterial({
+  color: 0x2b3442, roughness: 0.35, metalness: 0.55, side: THREE.DoubleSide, envMapIntensity: 0.7
+});
+function makeGutter(x) {
+  const geo = new THREE.CylinderGeometry(0.12, 0.12, 19.5, 24, 1, true, -Math.PI / 2, Math.PI);
+  const m = new THREE.Mesh(geo, gutterMat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, 0, -9.73);
+  m.receiveShadow = true;
+  scene.add(m);
+  const cap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.025, 19.5),
+    new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.5, metalness: 0.3 })
+  );
+  cap.position.set(x + Math.sign(x) * 0.19, 0.004, -9.73);
+  scene.add(cap);
+  const neon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.014, 0.014, 19.5),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.5, 1.9), toneMapped: false })
+  );
+  neon.position.set(x + Math.sign(x) * 0.115, 0.012, -9.73);
+  scene.add(neon);
+}
+makeGutter(-(LANE_W / 2 + 0.117));
+makeGutter(LANE_W / 2 + 0.117);
+[-1.66, 1.66, -3.32, 3.32].forEach(cx => {
+  [-1, 1].forEach(s => {
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 19.5),
+      new THREE.MeshStandardMaterial({ color: 0x141a24, roughness: 0.6 }));
+    ch.position.set(cx + s * (LANE_W / 2 + 0.117), -0.07, -9.73);
+    scene.add(ch);
+  });
+});
+
+const mask = new THREE.Mesh(
+  new THREE.BoxGeometry(9.4, 2.6, 0.25),
+  new THREE.MeshStandardMaterial({ color: 0x080d1a, roughness: 0.9, envMapIntensity: 0.08 })
+);
+mask.position.set(0, 1.95, DECK_END_Z - 0.35);
+scene.add(mask);
+const sign = new THREE.Mesh(
+  new THREE.PlaneGeometry(4.4, 1.1),
+  new THREE.MeshBasicMaterial({ map: signTexture(), toneMapped: false })
+);
+sign.position.set(0, 2.12, DECK_END_Z - 0.21);
+scene.add(sign);
+const cushion = new THREE.Mesh(
+  new THREE.BoxGeometry(1.85, 0.95, 0.18),
+  new THREE.MeshStandardMaterial({ color: 0x131a2c, roughness: 0.95 })
+);
+cushion.position.set(0, 0.475, DECK_END_Z - 0.05);
+scene.add(cushion);
+
+[-1, 1].forEach(s => {
+  const kb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.09, 0.58, 4.3),
+    new THREE.MeshStandardMaterial({ color: 0x101828, roughness: 0.85, envMapIntensity: 0.12 })
+  );
+  kb.position.set(s * 0.845, 0.29, -17.55);
+  kb.receiveShadow = true;
+  scene.add(kb);
+});
+
+[-1, 1].forEach(s => {
+  const wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(27, 3.6),
+    new THREE.MeshStandardMaterial({ color: 0x080d18, roughness: 0.95, envMapIntensity: 0.05 })
+  );
+  wall.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
+  wall.position.set(s * 4.35, 1.8, -8);
+  scene.add(wall);
+  const strip1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 25),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 1.15, 1.5), toneMapped: false }));
+  strip1.position.set(s * 4.32, 1.45, -8);
+  scene.add(strip1);
+  const strip2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 25),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.28, 0.85), toneMapped: false }));
+  strip2.position.set(s * 4.32, 2.55, -8);
+  scene.add(strip2);
+});
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 27),
+  new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 1 }));
+ceiling.rotation.x = Math.PI / 2;
+ceiling.position.set(0, 3.55, -8);
+scene.add(ceiling);
+[2.6, -2.2, -7, -11.8, -16.4].forEach(z => {
+  const fix = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.34),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 1.15, 1.0), toneMapped: false }));
+  fix.position.set(0, 3.5, z);
+  scene.add(fix);
+});
+
+/* ============================== pins & ball ============================== */
+const pinProfile = [
+  [0.000, 0.000], [0.028, 0.000], [0.034, 0.012], [0.045, 0.045],
+  [0.056, 0.085], [0.0605, 0.127], [0.058, 0.165], [0.050, 0.205],
+  [0.041, 0.235], [0.038, 0.255], [0.040, 0.285], [0.043, 0.310],
+  [0.040, 0.340], [0.030, 0.365], [0.015, 0.378], [0.000, 0.381]
+].map(p => new THREE.Vector2(p[0], p[1]));
+const pinGeo = new THREE.LatheGeometry(pinProfile, 44);
+const pinMat = new THREE.MeshPhysicalMaterial({
+  color: 0xf4f6f8, roughness: 0.16, clearcoat: 0.85, clearcoatRoughness: 0.18, envMapIntensity: 0.55
+});
+const stripeMat = new THREE.MeshPhysicalMaterial({
+  color: 0xd81f3c, roughness: 0.2, clearcoat: 0.8, envMapIntensity: 0.7
+});
+const stripeGeo = new THREE.TorusGeometry(0.0392, 0.0036, 10, 40);
+
+function makePinMesh() {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(pinGeo, pinMat);
+  body.position.y = -0.14;
+  body.castShadow = true;
+  group.add(body);
+  [0.105, 0.122].forEach(y => {
+    const ring = new THREE.Mesh(stripeGeo, stripeMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    group.add(ring);
+  });
+  scene.add(group);
+  return group;
+}
+
+/* Current ball (Stage 2 adds the picker; default is the Phaze II Alson is eyeing) */
+const currentBall = {
+  name: 'PHAZE II', brand: 'STORM',
+  cover: 'solid', coverMult: 1.10, rg: 2.48, diff: 0.051,
+  design: {
+    base: ['#160b33', '#2b0f5e', '#0d2560', '#100826'],
+    swirl: ['#6d28d9', '#1d4ed8', '#9333ea', '#0ea5e9', '#c026d3', '#312e81'],
+    name: 'PHAZE II', brand: 'S T O R M', logo: '#f5f3ff', logoSub: '#c4b5fd'
+  }
+};
+
+const ballGroup = new THREE.Group();
+const ballMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(BALL_R, 56, 40),
+  new THREE.MeshPhysicalMaterial({
+    map: ballTexture(currentBall.design), roughness: 0.07,
+    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.15
+  })
+);
+ballMesh.castShadow = true;
+ballGroup.add(ballMesh);
+
+/* finger holes — dark inset discs parented to the ball so spin reads visually */
+{
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.65 });
+  const gripDir = new THREE.Vector3(0.30, 0.85, 0.42).normalize();
+  const u = new THREE.Vector3(1, 0, 0).cross(gripDir).normalize();
+  const v = gripDir.clone().cross(u).normalize();
+  const holeAt = (offU, offV, r) => {
+    const dir = gripDir.clone()
+      .addScaledVector(u, offU).addScaledVector(v, offV).normalize();
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), holeMat);
+    hole.position.copy(dir).multiplyScalar(BALL_R - 0.003);
+    hole.scale.set(1, 1, 0.38);
+    hole.lookAt(dir.clone().multiplyScalar(2));
+    ballGroup.add(hole);
+  };
+  holeAt(-0.24, 0.10, 0.0125);   // middle finger
+  holeAt(0.24, 0.10, 0.0125);    // ring finger
+  holeAt(0, -0.42, 0.0145);      // thumb
+}
+scene.add(ballGroup);
+
+/* aim guide */
+const guideTexC = document.createElement('canvas'); guideTexC.width = 64; guideTexC.height = 256;
+{
+  const g = guideTexC.getContext('2d');
+  const grad = g.createLinearGradient(0, 256, 0, 0);
+  grad.addColorStop(0, 'rgba(125,240,255,0.85)');
+  grad.addColorStop(1, 'rgba(125,240,255,0)');
+  g.fillStyle = grad;
+  for (let y = 0; y < 256; y += 32) g.fillRect(26, y, 12, 18);
+}
+const guide = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.09, 13),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(guideTexC), transparent: true, depthWrite: false, toneMapped: false })
+);
+guide.rotation.x = -Math.PI / 2;
+guide.position.y = 0.006;
+scene.add(guide);
+
+/* ball path trail (shows the shape of the shot after release) */
+const TRAIL_MAX = 900;
+const trailPos = new Float32Array(TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setDrawRange(0, 0);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({
+  color: 0x22d3ee, transparent: true, opacity: 0.55, toneMapped: false
+}));
+trail.frustumCulled = false;
+scene.add(trail);
+let trailCount = 0;
+function trailPush(x, y, z) {
+  if (trailCount >= TRAIL_MAX) return;
+  trailPos[trailCount * 3] = x;
+  trailPos[trailCount * 3 + 1] = y;
+  trailPos[trailCount * 3 + 2] = z;
+  trailCount++;
+  trailGeo.setDrawRange(0, trailCount);
+  trailGeo.attributes.position.needsUpdate = true;
+}
+function trailClear() { trailCount = 0; trailGeo.setDrawRange(0, 0); }
+
+/* ============================== physics ============================== */
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.82, 0) });
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.allowSleep = true;
+world.solver.iterations = 12;
+
+const physLane = new CANNON.Material('lane');
+const physBall = new CANNON.Material('ball');
+const physPin = new CANNON.Material('pin');
+/* ball-lane friction is modelled by the slip-friction system below, not cannon */
+world.addContactMaterial(new CANNON.ContactMaterial(physBall, physLane, { friction: 0, restitution: 0 }));
+world.addContactMaterial(new CANNON.ContactMaterial(physBall, physPin, { friction: 0.06, restitution: 0.32 }));
+world.addContactMaterial(new CANNON.ContactMaterial(physPin, physPin, { friction: 0.22, restitution: 0.34 }));
+world.addContactMaterial(new CANNON.ContactMaterial(physPin, physLane, { friction: 0.38, restitution: 0.22 }));
+world.defaultContactMaterial.friction = 0.3;
+world.defaultContactMaterial.restitution = 0.3;
+
+function staticBox(hx, hy, hz, x, y, z, mat = physLane) {
+  const b = new CANNON.Body({ mass: 0, material: mat, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)) });
+  b.position.set(x, y, z);
+  world.addBody(b);
+  return b;
+}
+staticBox(LANE_W / 2, 0.06, 9.85, 0, -0.06, -9.72);                 // lane + deck
+staticBox(2.2, 0.06, 2.6, 0, -0.062, 2.58);                          // approach
+[-1, 1].forEach(s => staticBox(0.13, 0.03, 9.85, s * (LANE_W / 2 + 0.117), -0.15, -9.72)); // gutter floors
+[-1, 1].forEach(s => staticBox(0.05, 0.32, 9.85, s * 0.845, 0.2, -9.72));                   // side walls / kickbacks
+staticBox(0.95, 0.55, 0.1, 0, 0.55, DECK_END_Z - 0.02);              // back cushion
+
+const ballBody = new CANNON.Body({
+  mass: 6.35, material: physBall, shape: new CANNON.Sphere(BALL_R),
+  linearDamping: 0.004, angularDamping: 0.01
+});
+world.addBody(ballBody);
+
+const pinPositions = [];
+for (let row = 0; row < 4; row++) {
+  for (let i = 0; i <= row; i++) {
+    pinPositions.push({ x: (i - row / 2) * PIN_SPACING, z: HEAD_PIN_Z - row * PIN_ROW_DZ });
+  }
+}
+
+let pins = [];
+function rackPins() {
+  pins.forEach(p => { world.removeBody(p.body); scene.remove(p.mesh); });
+  pins = pinPositions.map(pos => {
+    const mesh = makePinMesh();
+    const body = new CANNON.Body({
+      mass: 1.53, material: physPin,
+      linearDamping: 0.01, angularDamping: 0.06,
+      allowSleep: true, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.55
+    });
+    body.addShape(new CANNON.Box(new CANNON.Vec3(0.034, 0.016, 0.034)), new CANNON.Vec3(0, -0.124, 0));
+    body.addShape(new CANNON.Sphere(0.0605), new CANNON.Vec3(0, -0.013, 0));
+    body.addShape(new CANNON.Sphere(0.050), new CANNON.Vec3(0, 0.070, 0));
+    body.addShape(new CANNON.Sphere(0.043), new CANNON.Vec3(0, 0.172, 0));
+    body.position.set(pos.x, 0.14, pos.z);
+    world.addBody(body);
+    mesh.position.copy(body.position);
+    return { mesh, body };
+  });
+}
+
+
+/* ============================== pinsetter machine ============================== */
+const SWEEP_Z = HEAD_PIN_Z + 0.55;
+const sweepGroup = new THREE.Group();
+{
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x1a2436, roughness: 0.45, metalness: 0.5, envMapIntensity: 0.5 });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.15, 0.05), barMat);
+  bar.castShadow = true;
+  sweepGroup.add(bar);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.018, 0.056),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 1.3, 1.7), toneMapped: false }));
+  edge.position.y = -0.066;
+  sweepGroup.add(edge);
+  [-0.82, 0.82].forEach(x => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.85, 0.05), barMat);
+    arm.position.set(x, 0.48, 0);
+    sweepGroup.add(arm);
+  });
+  sweepGroup.position.set(0, 1.05, SWEEP_Z);
+  scene.add(sweepGroup);
+}
+const tableGroup = new THREE.Group();
+{
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x141e30, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.35 });
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 1.18), tableMat);
+  table.castShadow = true;
+  tableGroup.add(table);
+  const cupGeo = new THREE.CylinderGeometry(0.078, 0.062, 0.1, 20, 1, true);
+  const cupMat = new THREE.MeshStandardMaterial({ color: 0x232f47, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide });
+  pinPositions.forEach(p => {
+    const cup = new THREE.Mesh(cupGeo, cupMat);
+    cup.position.set(p.x, -0.085, p.z - (HEAD_PIN_Z - 0.4));
+    tableGroup.add(cup);
+  });
+  [-0.62, 0.62].forEach(x => {
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.9, 0.045), tableMat);
+    rod.position.set(x, 0.48, 0);
+    tableGroup.add(rod);
+  });
+  tableGroup.position.set(0, 1.45, HEAD_PIN_Z - 0.4);
+  scene.add(tableGroup);
+}
+
+/* ============================== oil pattern & slip friction ============================== */
+/* House pattern: crowned oil, heavy in the middle, dry outside, 41 ft long.
+   mu(board, distance) drives the slip-friction model; Stage 3 adds more patterns. */
+const oilPattern = { name: 'House 43', lengthM: 13.1, muOil: 0.035, muDry: 0.12 };
+const smooth01 = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+
+function laneMu(x, z) {
+  if (z > 0) return 0.16;                                   // approach
+  if (z < HEAD_PIN_Z) return 0.14;                          // pin deck
+  const dist = -z;
+  const board = boardOf(x);
+  const offCentre = Math.abs(board - 20);
+  const profile = 1 - smooth01((offCentre - 7) / 9);        // full oil boards 13-27, dry by 4/36
+  const distFactor = 1 - smooth01((dist - (oilPattern.lengthM - 1.6)) / 2.6);
+  const oil = profile * distFactor;
+  return oilPattern.muDry - (oilPattern.muDry - oilPattern.muOil) * oil;
+}
+
+let throwDist = 0;   // metres travelled this throw (for flare read)
+function applySlipFriction(step) {
+  const bp = ballBody.position, bv = ballBody.velocity, av = ballBody.angularVelocity;
+  if (bp.y > BALL_R + 0.03) return;                          // airborne
+  if (Math.abs(bp.x) > LANE_W / 2 + 0.02 && bp.y < BALL_R - 0.02) return; // in the gutter
+  const slipX = bv.x + av.z * BALL_R;
+  const slipZ = bv.z - av.x * BALL_R;
+  const slipMag = Math.hypot(slipX, slipZ);
+  if (slipMag < 0.02) return;                                // rolling clean
+  const mu = laneMu(bp.x, bp.z) * currentBall.coverMult;
+  const flare = 1 + currentBall.diff * 2.2 * (1 - Math.exp(-throwDist / 9));
+  const torqueScale = Math.pow(2.5 / currentBall.rg, 2) * flare;
+  let force = mu * ballBody.mass * 9.82;
+  // cap so one step cannot reverse the slip (torque feedback included),
+  // otherwise Coulomb friction chatters and adds phantom hook in the roll phase
+  const inertia = 0.4 * ballBody.mass * BALL_R * BALL_R;
+  const slipGain = 1 / ballBody.mass + BALL_R * BALL_R * torqueScale / inertia;
+  const maxForce = slipMag / (step * slipGain) * 0.9;
+  if (force > maxForce) force = maxForce;
+  const fx = -force * slipX / slipMag;
+  const fz = -force * slipZ / slipMag;
+  ballBody.applyForce(new CANNON.Vec3(fx, 0, fz));
+  ballBody.torque.x += -BALL_R * fz * torqueScale;
+  ballBody.torque.z += BALL_R * fx * torqueScale;
+  av.z *= Math.max(0, 1 - 2.2 * mu * step);   // axis migration bleed
+}
+
+/* ============================== sound (synthesized, no audio files) ============================== */
+const Sound = {
+  ctx: null, master: null, muted: false, rollNodes: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.connect(this.ctx.destination);
+  },
+  noiseBuffer() {
+    if (this._nb) return this._nb;
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {           // pinkish noise
+      const w = Math.random() * 2 - 1;
+      last = last * 0.72 + w * 0.28;
+      d[i] = last * 1.6;
+    }
+    this._nb = buf;
+    return buf;
+  },
+  burst({ dur = 0.2, freq = 1200, q = 0.8, gain = 0.5, type = 'bandpass', delay = 0 }) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer();
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t); src.stop(t + dur + 0.05);
+  },
+  ping(freq, gain, dur, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    o.type = 'sine'; o.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(g).connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  click() { this.burst({ dur: 0.05, freq: 2400, q: 2, gain: 0.12 }); },
+  release() { this.burst({ dur: 0.16, freq: 300, q: 0.7, gain: 0.25, type: 'lowpass' }); },
+  startRoll() {
+    if (!this.ctx || this.rollNodes) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer(); src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 240;
+    const g = this.ctx.createGain(); g.gain.value = 0;
+    src.connect(f).connect(g).connect(this.master);
+    src.start();
+    this.rollNodes = { src, f, g };
+  },
+  setRoll(speed) {
+    if (!this.rollNodes) return;
+    const t = this.ctx.currentTime;
+    this.rollNodes.g.gain.setTargetAtTime(Math.min(0.32, speed * 0.038), t, 0.06);
+    this.rollNodes.f.frequency.setTargetAtTime(160 + speed * 55, t, 0.06);
+  },
+  stopRoll() {
+    if (!this.rollNodes) return;
+    const { src, g } = this.rollNodes;
+    g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    setTimeout(() => { try { src.stop(); } catch (e) {} }, 300);
+    this.rollNodes = null;
+  },
+  pinCrash(intensity) {           // intensity 0..1
+    if (!this.ctx) return;
+    const v = 0.25 + intensity * 0.75;
+    this.burst({ dur: 0.34, freq: 900, q: 0.5, gain: 0.65 * v });
+    this.burst({ dur: 0.5, freq: 2600, q: 0.6, gain: 0.4 * v });
+    this.burst({ dur: 0.22, freq: 180, q: 0.8, gain: 0.7 * v, type: 'lowpass' });
+    const pings = 5 + Math.round(intensity * 7);
+    for (let i = 0; i < pings; i++) {
+      this.ping(900 + Math.random() * 2400, 0.05 + Math.random() * 0.09 * v,
+        0.12 + Math.random() * 0.25, Math.random() * 0.28);
+    }
+    for (let i = 0; i < 4; i++) {  // clatter tail
+      this.burst({ dur: 0.09, freq: 1400 + Math.random() * 1600, q: 1.4,
+        gain: 0.14 * v, delay: 0.18 + Math.random() * 0.55 });
+    }
+  },
+  setterWhir() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(72, t);
+    o.frequency.linearRampToValueAtTime(96, t + 0.4);
+    o.frequency.linearRampToValueAtTime(70, t + 1.6);
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 320;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.045, t + 0.15);
+    g.gain.setValueAtTime(0.045, t + 1.5);
+    g.gain.linearRampToValueAtTime(0, t + 1.9);
+    o.connect(f).connect(g).connect(this.master);
+    o.start(t); o.stop(t + 2);
+    this.burst({ dur: 1.7, freq: 500, q: 0.4, gain: 0.03 });
+  },
+  clunk() {
+    this.burst({ dur: 0.14, freq: 140, q: 1, gain: 0.4, type: 'lowpass' });
+    this.ping(190, 0.12, 0.18);
+  }
+};
+
+/* ============================== game state & release settings ============================== */
+const banner = document.getElementById('banner');
+const hint = document.getElementById('hint');
+const pinsDownEl = document.getElementById('pinsDown');
+const boardChip = document.getElementById('boardChip');
+const boardNum = document.getElementById('boardNum');
+const statsEl = document.getElementById('stats');
+const panel = document.getElementById('panel');
+
+let state = 'aiming';            // aiming | rolling | setter | over
+let standingBeforeThrow = 10;
+const game = { frames: [], frame: 0, over: false };
+const setter = { active: false, start: 0, plan: 'fresh', standing: [], pushed: new Set(), racked: false, cleared: false };
+const throwBtn = document.getElementById('throwBtn');
+const scorecardEl = document.getElementById('scorecard');
+let aimX = xOfBoard(15);
+let simNow = 0, throwSim = 0, impactSim = 0, resultShown = false, gutteredBeforePins = false;
+const BALL_START_Z = 0.55;
+
+/* release settings — Alson's own release is lower-rev two-handed; defaults match that */
+const release = { revRpm: 280, axisDeg: 40 };
+let lastStats = null;
+let statTrack = null;
+
+function updateBoardChip() {
+  boardNum.textContent = Math.round(boardOf(aimX));
+}
+
+/* ---- release panel: 10 spin-angle presets + rev meter ---- */
+const angleGrid = document.getElementById('angleGrid');
+const angleButtons = [];
+for (let i = 0; i < 10; i++) {
+  const deg = i * 10;
+  const btn = document.createElement('div');
+  btn.className = 'angleBtn' + (deg === release.axisDeg ? ' sel' : '');
+  btn.innerHTML =
+    `<svg width="20" height="20" viewBox="0 0 20 20">
+       <g transform="rotate(${deg} 10 10)">
+         <path d="M10 2 L14 12 L10.8 10.2 L10.8 18 L9.2 18 L9.2 10.2 L6 12 Z" fill="currentColor"/>
+       </g>
+     </svg><div class="deg">${deg}°</div>`;
+  btn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    Sound.init(); Sound.click();
+    release.axisDeg = deg;
+    angleButtons.forEach((b, j) => b.classList.toggle('sel', j * 10 === deg));
+  });
+  angleGrid.appendChild(btn);
+  angleButtons.push(btn);
+}
+const revMeter = document.getElementById('revMeter');
+const revFill = document.getElementById('revFill');
+const revThumb = document.getElementById('revThumb');
+const revVal = document.getElementById('revVal');
+const REV_MIN = 100, REV_MAX = 600;
+function setRev(rpm) {
+  release.revRpm = Math.round(Math.min(REV_MAX, Math.max(REV_MIN, rpm)) / 5) * 5;
+  const pct = (release.revRpm - REV_MIN) / (REV_MAX - REV_MIN) * 100;
+  revFill.style.height = pct + '%';
+  revThumb.style.bottom = `calc(${pct}% - 1px)`;
+  revVal.innerHTML = `${release.revRpm} <small>RPM</small>`;
+}
+let revDragging = false;
+function revFromEvent(e) {
+  const r = revMeter.getBoundingClientRect();
+  const pct = 1 - (e.clientY - r.top) / r.height;
+  setRev(REV_MIN + pct * (REV_MAX - REV_MIN));
+}
+revMeter.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.init(); revDragging = true; revMeter.setPointerCapture(e.pointerId); revFromEvent(e); });
+revMeter.addEventListener('pointermove', e => { if (revDragging) revFromEvent(e); });
+revMeter.addEventListener('pointerup', () => { revDragging = false; });
+setRev(release.revRpm);
+
+function resetBall() {
+  ballBody.velocity.setZero();
+  ballBody.angularVelocity.setZero();
+  ballBody.position.set(aimX, BALL_R + 0.001, BALL_START_Z);
+  ballBody.quaternion.set(0, 0, 0, 1);
+  ballBody.sleep();
+  ballGroup.visible = true;
+}
+function reset() {
+  game.frames = Array.from({ length: 10 }, () => ({ rolls: [] }));
+  game.frame = 0;
+  game.over = false;
+  setter.active = false;
+  sweepGroup.position.set(0, 1.05, SWEEP_Z);
+  tableGroup.position.set(0, 1.45, HEAD_PIN_Z - 0.4);
+  rackPins();
+  resetBall();
+  trailClear();
+  state = 'aiming';
+  resultShown = false;
+  banner.classList.remove('show');
+  pinsDownEl.textContent = '–';
+  hint.style.opacity = 1;
+  boardChip.style.opacity = 1;
+  panel.classList.remove('dim');
+  throwBtn.disabled = false;
+  updateBoardChip();
+  renderScorecard();
+}
+
+function doThrow(opts = {}) {
+  if (state !== 'aiming') return;
+  const speed = opts.speed ?? 8.3;
+  const vx = opts.vx ?? 0.30;
+  if (typeof opts.aimX === 'number') aimX = opts.aimX;
+  if (typeof opts.rev === 'number') setRev(opts.rev);
+  if (typeof opts.axis === 'number') {
+    release.axisDeg = opts.axis;
+    angleButtons.forEach((b, j) => b.classList.toggle('sel', j * 10 === opts.axis));
+  }
+  state = 'rolling';
+  standingBeforeThrow = countStanding();
+  banner.classList.remove('show');
+  throwBtn.disabled = true;
+  Sound.init(); Sound.release(); Sound.startRoll();
+  throwSim = simNow;
+  impactSim = 0;
+  gutteredBeforePins = false;
+  throwDist = 0;
+  trailClear();
+  hint.style.opacity = 0;
+  boardChip.style.opacity = 0;
+  panel.classList.add('dim');
+  statTrack = {
+    releaseSpeed: speed, rev: release.revRpm, axis: release.axisDeg,
+    startBoard: boardOf(aimX), maxX: aimX, breakpointBoard: null,
+    arrowsBoard: null, entryBoard: null, entryAngle: null, speedAtPins: null,
+    prevZ: BALL_START_Z
+  };
+  ballBody.wakeUp();
+  ballBody.position.set(aimX, BALL_R + 0.001, BALL_START_Z);
+  ballBody.quaternion.copy(ballGroup.quaternion);
+  ballBody.velocity.set(vx, 0, -speed);
+  const omega = release.revRpm * Math.PI * 2 / 60;
+  const alpha = release.axisDeg * Math.PI / 180;
+  ballBody.angularVelocity.set(-omega * Math.cos(alpha), 0, omega * Math.sin(alpha));
+}
+
+const _up = new CANNON.Vec3(0, 1, 0), _v = new CANNON.Vec3();
+function isStandingPin(p) {
+  p.body.quaternion.vmult(_up, _v);
+  return _v.y > 0.72 && p.body.position.y < 0.3;
+}
+function countStanding() { return pins.filter(isStandingPin).length; }
+
+/* ============================== scoring ============================== */
+function recordRoll(down) {
+  const f = game.frames[game.frame];
+  f.rolls.push(down);
+  if (game.frame < 9) {
+    if (f.rolls.length === 1 && down === 10) { game.frame++; return 'fresh'; }
+    if (f.rolls.length === 2) { game.frame++; return 'fresh'; }
+    return 'spare';
+  }
+  const r = f.rolls;
+  if (r.length === 1) return down === 10 ? 'fresh' : 'spare';
+  if (r.length === 2) {
+    if (r[0] === 10) return r[1] === 10 ? 'fresh' : 'spare';
+    if (r[0] + r[1] === 10) return 'fresh';
+    return 'over';
+  }
+  return 'over';
+}
+function computeCumulative() {
+  const rolls = [];
+  game.frames.forEach(f => rolls.push(...f.rolls));
+  let idx = 0, total = 0;
+  const cum = [];
+  for (let fr = 0; fr < 10; fr++) {
+    const f = game.frames[fr].rolls;
+    if (fr < 9) {
+      if (f[0] === 10) {
+        if (rolls[idx + 1] != null && rolls[idx + 2] != null) { total += 10 + rolls[idx + 1] + rolls[idx + 2]; cum.push(total); }
+        else cum.push(null);
+        idx += 1;
+      } else if (f.length >= 2 && f[0] + f[1] === 10) {
+        if (rolls[idx + 2] != null) { total += 10 + rolls[idx + 2]; cum.push(total); }
+        else cum.push(null);
+        idx += 2;
+      } else if (f.length >= 2) { total += f[0] + f[1]; cum.push(total); idx += 2; }
+      else { cum.push(null); idx += f.length; }
+    } else {
+      const done = f.length === 3 || (f.length === 2 && f[0] !== 10 && f[0] + f[1] < 10);
+      if (done) { total += f.reduce((a, b) => a + b, 0); cum.push(total); }
+      else cum.push(null);
+    }
+  }
+  return cum;
+}
+function mark(n) { return n === 0 ? '–' : String(n); }
+function frameMarks(fr) {
+  const r = game.frames[fr].rolls;
+  if (fr < 9) {
+    if (r.length === 0) return '';
+    if (r[0] === 10) return 'X';
+    if (r.length === 1) return mark(r[0]);
+    return mark(r[0]) + ' ' + (r[0] + r[1] === 10 ? '/' : mark(r[1]));
+  }
+  const out = [];
+  if (r.length > 0) out.push(r[0] === 10 ? 'X' : mark(r[0]));
+  if (r.length > 1) {
+    if (r[0] === 10) out.push(r[1] === 10 ? 'X' : mark(r[1]));
+    else out.push(r[0] + r[1] === 10 ? '/' : mark(r[1]));
+  }
+  if (r.length > 2) {
+    if (r[2] === 10) out.push('X');
+    else if (r[0] === 10 && r[1] < 10 && r[1] + r[2] === 10) out.push('/');
+    else out.push(mark(r[2]));
+  }
+  return out.join(' ');
+}
+function renderScorecard() {
+  const cum = computeCumulative();
+  scorecardEl.innerHTML = game.frames.map((f, i) =>
+    `<div class="frameCell${i === 9 ? ' tenth' : ''}${i === game.frame && !game.over ? ' now' : ''}">` +
+    `<div class="rolls">${frameMarks(i) || '&nbsp;'}</div>` +
+    `<div class="cum">${cum[i] != null ? cum[i] : '&nbsp;'}</div></div>`
+  ).join('');
+}
+
+/* ============================== pinsetter sequence ============================== */
+function startSetter(plan) {
+  setter.active = true;
+  setter.start = simNow;
+  setter.plan = plan;
+  setter.pushed = new Set();
+  setter.racked = false;
+  setter.cleared = false;
+  setter.standing = plan === 'spare' ? pins.filter(isStandingPin) : [];
+  setter.standing.forEach(p => {
+    p.body.type = CANNON.Body.KINEMATIC;
+    p.body.velocity.setZero();
+    p.body.angularVelocity.setZero();
+    p.body.wakeUp();
+  });
+  state = 'setter';
+  Sound.setterWhir();
+}
+const ease = t => smooth01(t);
+function updateSetter() {
+  if (!setter.active) return;
+  const t = simNow - setter.start;
+  const plan = setter.plan;
+  // phase A: sweep drops, standing pins lift (spare plan)
+  if (t < 0.55) {
+    const k = ease(t / 0.55);
+    sweepGroup.position.y = 1.05 + (0.085 - 1.05) * k;
+    sweepGroup.position.z = SWEEP_Z;
+    setter.standing.forEach(p => { p.body.position.y = 0.14 + 0.3 * k; });
+  }
+  // phase B: sweep clears dead wood into the pit
+  else if (t < 1.35) {
+    const k = ease((t - 0.55) / 0.8);
+    sweepGroup.position.y = 0.085;
+    sweepGroup.position.z = SWEEP_Z + (DECK_END_Z + 0.15 - SWEEP_Z) * k;
+    pins.forEach(p => {
+      if (setter.standing.includes(p) || setter.pushed.has(p)) return;
+      if (sweepGroup.position.z < p.body.position.z + 0.12) {
+        setter.pushed.add(p);
+        p.body.wakeUp();
+        p.body.velocity.set((Math.random() - 0.5) * 0.8, 0.6, -2.4);
+        p.body.angularVelocity.set(Math.random() * 6 - 3, 0, Math.random() * 6 - 3);
+      }
+    });
+    if (sweepGroup.position.z < ballBody.position.z + 0.12) ballGroup.visible = false;
+  }
+  // phase C: sweep returns and rises; dead wood removed
+  else if (t < 1.85) {
+    if (!setter.cleared) {
+      setter.cleared = true;
+      pins.filter(p => !setter.standing.includes(p)).forEach(p => {
+        world.removeBody(p.body); scene.remove(p.mesh);
+      });
+      pins = setter.standing.slice();
+      ballGroup.visible = false;
+    }
+    const k = ease((t - 1.35) / 0.5);
+    sweepGroup.position.z = (DECK_END_Z + 0.15) + (SWEEP_Z - DECK_END_Z - 0.15) * k;
+    sweepGroup.position.y = 0.085 + (1.05 - 0.085) * k;
+  }
+  // phase D: fresh rack descends, or standing pins respotted
+  else if (plan === 'spare') {
+    const k = ease(Math.min((t - 1.85) / 0.45, 1));
+    setter.standing.forEach(p => { p.body.position.y = 0.44 - 0.3 * k; });
+    if (t >= 2.3) finishSetter();
+  } else {
+    if (t < 2.5) {
+      const k = ease((t - 1.85) / 0.65);
+      tableGroup.position.y = 1.45 + (0.5 - 1.45) * k;
+    } else {
+      if (!setter.racked) {
+        setter.racked = true;
+        rackPins();
+        Sound.clunk();
+      }
+      const k = ease(Math.min((t - 2.5) / 0.55, 1));
+      tableGroup.position.y = 0.5 + (1.45 - 0.5) * k;
+      if (t >= 3.05) finishSetter();
+    }
+  }
+}
+function finishSetter() {
+  setter.active = false;
+  setter.standing.forEach(p => {
+    p.body.type = CANNON.Body.DYNAMIC;
+    p.body.velocity.setZero();
+    p.body.angularVelocity.setZero();
+    p.body.sleep();
+  });
+  banner.classList.remove('show');
+  if (setter.plan === 'over') {
+    game.over = true;
+    state = 'over';
+    const total = computeCumulative()[9];
+    banner.innerHTML = 'GAME OVER<small>final score ' + total + ' · rem lanes approves</small>';
+    banner.classList.add('show');
+    renderScorecard();
+    return;
+  }
+  resetBall();
+  trailClear();
+  state = 'aiming';
+  resultShown = false;
+  hint.style.opacity = 1;
+  boardChip.style.opacity = 1;
+  panel.classList.remove('dim');
+  throwBtn.disabled = false;
+  updateBoardChip();
+  renderScorecard();
+}
+
+function showResult() {
+  resultShown = true;
+  Sound.stopRoll();
+  const down = standingBeforeThrow - countStanding();
+  pinsDownEl.textContent = down;
+  let main, sub;
+  if (down === 10 && standingBeforeThrow === 10) { main = 'STRIKE!'; sub = 'all ten · rem lanes approves'; }
+  else if (down === standingBeforeThrow && down > 0) { main = 'SPARE!'; sub = 'cleaned it up'; }
+  else if (down === 0 && gutteredBeforePins) { main = 'GUTTER'; sub = 'the channel claims another'; }
+  else if (down === 0) { main = '0 PINS'; sub = 'a clean whiff'; }
+  else if (down >= 8) { main = down + ' PINS'; sub = 'so close to glory'; }
+  else { main = down + (down === 1 ? ' PIN' : ' PINS'); sub = 'the machine is coming'; }
+  banner.innerHTML = main + '<small>' + sub + '</small>';
+  banner.classList.add('show');
+  if (statTrack) {
+    lastStats = { ...statTrack, pinsDown: down };
+    const s = lastStats;
+    statsEl.innerHTML =
+      `<div class="hd">last throw · ${currentBall.name}</div>` +
+      `release <b>${(s.releaseSpeed * 2.237).toFixed(1)} mph</b> · <b>${s.rev} rpm</b> · <b>${s.axis}°</b><br>` +
+      (s.breakpointBoard != null ? `breakpoint <b>board ${s.breakpointBoard.toFixed(0)}</b><br>` : '') +
+      (s.entryBoard != null
+        ? `entry <b>board ${s.entryBoard.toFixed(1)}</b> · <b>${s.entryAngle.toFixed(1)}°</b> · <b>${s.speedAtPins.toFixed(1)} mph</b>`
+        : 'never reached the pocket');
+    statsEl.classList.add('show');
+  }
+  const plan = recordRoll(down);
+  renderScorecard();
+  startSetter(plan);
+}
+
+/* ============================== input: drag to position, flick to throw ============================== */
+let drag = null;
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => {
+  Sound.init();
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), aimStart: aimX, samples: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+});
+el.addEventListener('pointermove', e => {
+  if (!drag || state !== 'aiming') return;
+  drag.samples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  if (drag.samples.length > 8) drag.samples.shift();
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  if (Math.abs(dy) < 60) {   // mostly-horizontal drag = positioning
+    aimX = THREE.MathUtils.clamp(drag.aimStart + dx * 0.0011, xOfBoard(37), xOfBoard(3));
+    updateBoardChip();
+  }
+});
+el.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const now = performance.now();
+  const first = drag.samples[0];
+  const dt = Math.max((now - first.t) / 1000, 0.05);
+  const flickVy = (first.y - e.clientY) / dt;        // px/s upward
+  const flickVx = (e.clientX - first.x) / dt;        // px/s sideways
+  const totalUp = drag.y - e.clientY;
+  drag = null;
+  if (state === 'aiming' && totalUp > 50 && flickVy > 500) {
+    const speed = THREE.MathUtils.clamp(5.6 + flickVy * 0.0016, 6.2, 10.4);
+    const vx = THREE.MathUtils.clamp(flickVx * 0.00085, -1.1, 1.1);
+    doThrow({ speed, vx });
+  }
+});
+throwBtn.addEventListener('click', () => { Sound.init(); Sound.click(); doThrow(); });
+document.getElementById('resetBtn').addEventListener('click', () => { Sound.init(); Sound.click(); reset(); });
+document.getElementById('muteBtn').addEventListener('click', e => {
+  Sound.init();
+  Sound.muted = !Sound.muted;
+  if (Sound.master) Sound.master.gain.value = Sound.muted ? 0 : 0.9;
+  e.currentTarget.textContent = Sound.muted ? '🔇' : '🔊';
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (state === 'aiming') doThrow(); else if (state === 'over') reset(); }
+  if (e.code === 'ArrowLeft') { aimX = Math.min(xOfBoard(3), aimX + BOARD_W); updateBoardChip(); }
+  if (e.code === 'ArrowRight') { aimX = Math.max(xOfBoard(37), aimX - BOARD_W); updateBoardChip(); }
+});
+
+/* ============================== main loop (fixed-step physics) ============================== */
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(0, 2.05, 5.15);
+const camTarget = new THREE.Vector3(0, -0.35, -11);
+const STEP = 1 / 60;
+let accumulator = 0;
+let firstFrame = true;
+let aimSway = 0;
+
+function stepPhysics() {
+  if (state === 'rolling') {
+    applySlipFriction(STEP);
+    const bp = ballBody.position, bv = ballBody.velocity;
+    throwDist += Math.hypot(bv.x, bv.z) * STEP;
+    if (statTrack) {
+      if (bp.z > HEAD_PIN_Z + 0.4 && bp.x > statTrack.maxX) { statTrack.maxX = bp.x; statTrack.breakpointBoard = boardOf(bp.x); }
+      if (statTrack.arrowsBoard == null && bp.z <= -4.2) statTrack.arrowsBoard = boardOf(bp.x);
+      if (statTrack.entryBoard == null && bp.z <= HEAD_PIN_Z + 0.4) {
+        statTrack.entryBoard = boardOf(bp.x);
+        statTrack.entryAngle = Math.atan2(-bv.x, -bv.z) * 180 / Math.PI;
+        statTrack.speedAtPins = Math.hypot(bv.x, bv.z) * 2.237;
+      }
+      statTrack.prevZ = bp.z;
+    }
+    if (!gutteredBeforePins && Math.abs(bp.x) > LANE_W / 2 + 0.02 && bp.z > HEAD_PIN_Z + 0.4) gutteredBeforePins = true;
+    Sound.setRoll(Math.hypot(bv.x, bv.z));
+    if (!impactSim && bp.z < HEAD_PIN_Z + 0.25) {
+      impactSim = simNow;
+      if (gutteredBeforePins) { Sound.stopRoll(); Sound.clunk(); }
+      else Sound.pinCrash(Math.min(1, Math.hypot(bv.x, bv.z) / 7.5));
+    }
+  }
+  world.step(STEP);
+  simNow += STEP;
+  if (state === 'rolling') {
+    const bp = ballBody.position;
+    trailPush(bp.x, Math.max(bp.y, 0.02), bp.z);
+    const settled = impactSim && simNow - impactSim > 2.6;
+    const gutterDone = gutteredBeforePins && bp.z < HEAD_PIN_Z - 1.2;
+    if ((settled || gutterDone) && !resultShown) showResult();
+    if (bp.z < DECK_END_Z - 0.4) ballGroup.visible = false;
+  }
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  accumulator += dt;
+  let steps = 0;
+  while (accumulator >= STEP && steps < 6) {
+    stepPhysics();
+    accumulator -= STEP;
+    steps++;
+  }
+  if (steps === 6) accumulator = 0;   // slow device: sim slows rather than spiralling
+
+  if (state === 'aiming') {
+    aimSway += dt;
+    ballGroup.position.set(aimX, BALL_R, BALL_START_Z);
+    ballGroup.rotation.set(0.15, Math.sin(aimSway * 0.7) * 0.45, 0);
+    guide.visible = true;
+    guide.position.x = aimX;
+    guide.position.z = BALL_START_Z - 6.4;
+  } else {
+    guide.visible = false;
+    ballGroup.position.copy(ballBody.position);
+    ballGroup.quaternion.copy(ballBody.quaternion);
+  }
+  updateSetter();
+  pins.forEach(p => {
+    p.mesh.position.copy(p.body.position);
+    p.mesh.quaternion.copy(p.body.quaternion);
+  });
+
+  let wantPos, wantTarget;
+  if (state === 'aiming') {
+    wantPos = new THREE.Vector3(aimX * 0.35, 2.05, 5.15);
+    wantTarget = new THREE.Vector3(aimX * 0.2, -0.35, -11);
+  } else if (state === 'setter' || state === 'over') {
+    wantPos = new THREE.Vector3(0, 1.65, -13.4);
+    wantTarget = new THREE.Vector3(0, 0.2, HEAD_PIN_Z - 0.2);
+  } else {
+    const bp = ballBody.position;
+    const cz = Math.max(bp.z + 3.8, -14.2);
+    wantPos = new THREE.Vector3(bp.x * 0.55, 1.5, Math.min(cz, 5.15));
+    wantTarget = new THREE.Vector3(bp.x * 0.4, 0.3, Math.min(bp.z - 5, HEAD_PIN_Z + 0.3));
+  }
+  const k = 1 - Math.pow(0.0018, dt);
+  camPos.lerp(wantPos, k);
+  camTarget.lerp(wantTarget, k);
+  camera.position.copy(camPos);
+  camera.lookAt(camTarget);
+
+  composer.render();
+  if (firstFrame) { firstFrame = false; window.__ready = true; }
+}
+
+reset();
+animate();
+
+/* test hooks */
+window.__throw = opts => doThrow(opts || {});
+window.__reset = reset;
+window.__ballZ = () => ballBody.position.z;
+window.__gameState = () => state;
+window.__stats = () => lastStats;
+window.__setRelease = (rev, axis) => { setRev(rev); release.axisDeg = axis; };
+window.__score = () => ({ frames: game.frames.map(f => f.rolls.slice()), cumulative: computeCumulative(), frame: game.frame, over: game.over });
+window.__testRoll = n => { const plan = recordRoll(n); renderScorecard(); return plan; };
+</script>
+</body>
+</html>
