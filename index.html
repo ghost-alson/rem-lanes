@@ -426,7 +426,7 @@ addEventListener('resize', () => {
 scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbc, 1.15));
 scene.add(new THREE.AmbientLight(0xffffff, 0.5));
 
-const pinSpot = new THREE.SpotLight(0xfff6e8, 55, 30, 0.68, 0.9, 2.0);
+const pinSpot = new THREE.SpotLight(0xfff6e8, 34, 30, 0.62, 0.9, 2.0);
 pinSpot.position.set(0, 4.6, -14.2);
 pinSpot.target.position.set(0, 0, HEAD_PIN_Z - 0.4);
 pinSpot.castShadow = true;
@@ -443,7 +443,7 @@ const approachGlow = new THREE.PointLight(0xfff2e0, 6, 12, 1.8);
 approachGlow.position.set(0, 3.0, 2.6);
 scene.add(approachGlow);
 
-const deckFill = new THREE.PointLight(0xffffff, 3, 10, 2.0);
+const deckFill = new THREE.PointLight(0xffffff, 0.8, 10, 2.0);
 deckFill.position.set(0, 2.3, -16.6);
 scene.add(deckFill);
 
@@ -476,7 +476,7 @@ function laneTexture() {
   }
   const deckY = yFor(18.2);
   const grad = g.createLinearGradient(0, 0, 0, deckY);
-  grad.addColorStop(0, 'rgba(70,44,20,0.38)');
+  grad.addColorStop(0, 'rgba(52,32,14,0.62)');
   grad.addColorStop(1, 'rgba(70,44,20,0)');
   g.fillStyle = grad; g.fillRect(0, 0, W, deckY);
   g.fillStyle = 'rgba(74,40,16,0.92)';
@@ -768,13 +768,13 @@ function maskingTexture(board) {
 const laneTex = laneTexture();
 const laneMat = new THREE.MeshPhysicalMaterial({
   map: laneTex, roughness: 0.5, metalness: 0,
-  clearcoat: 0.06, clearcoatRoughness: 0.6, envMapIntensity: 0.08
+  clearcoat: 0.04, clearcoatRoughness: 0.6, envMapIntensity: 0.03
 });
 const laneGeo = new THREE.PlaneGeometry(LANE_W, 19.5);
 
 function makeLane(x, dim) {
   const m = new THREE.Mesh(laneGeo, dim
-    ? new THREE.MeshPhysicalMaterial({ map: laneTex, color: 0xd9d9d9, roughness: 0.38, clearcoat: 0.18, envMapIntensity: 0.18 })
+    ? new THREE.MeshPhysicalMaterial({ map: laneTex, color: 0xbdbdbd, roughness: 0.5, clearcoat: 0.08, envMapIntensity: 0.06 })
     : laneMat);
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, 0, -9.7);
@@ -842,9 +842,9 @@ const FASCIA_Z = -17.63;              // fascia pushed FORWARD of all setter har
                                       // like a real masking unit.
 const FASCIA_BOT = 0.98, FASCIA_TOP = 2.35;
 const REAR_Z = -20.75;
-const pitMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0b, roughness: 1, envMapIntensity: 0 });
-const cushionMat = new THREE.MeshStandardMaterial({ color: 0x111113, roughness: 1, envMapIntensity: 0 });
-const cheekMat = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.95, envMapIntensity: 0.02 });
+const pitMat = new THREE.MeshBasicMaterial({ color: 0x060607 });
+const cushionMat = new THREE.MeshBasicMaterial({ color: 0x09090a });
+const cheekMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.95, envMapIntensity: 0 });
 
 // masking boards: 1 + 3 + 3 + 3 + 1 lanes, centre board over lanes 7-9
 [[0], [1, 2, 3], [4, 5, 6], [7, 8, 9], [10]].forEach((idxs, b) => {
@@ -861,12 +861,16 @@ const cheekMat = new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.
 });
 LANE_CENTRES.forEach((cx, i) => {
   // cushion + pit floor, near-black
-  const cu = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.95, 0.18), cushionMat);
-  cu.position.set(cx, 0.475, DECK_END_Z - 0.95);
+  const cu = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.4, 0.18), cushionMat);
+  cu.position.set(cx, 0.28, DECK_END_Z - 0.95);
   scene.add(cu);
   const pf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 1.3), pitMat);
   pf.position.set(cx, -0.35, DECK_END_Z - 0.6);
   scene.add(pf);
+  // pit throat: closes the deck-to-pit drop so no pale background shows through
+  const throat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.55, 0.06), pitMat);
+  throat.position.set(cx, -0.12, DECK_END_Z - 0.03);
+  scene.add(throat);
 });
 const fasciaBack = new THREE.Mesh(
   new THREE.BoxGeometry(CENTRE_W, FASCIA_TOP - FASCIA_BOT, 0.05), pitMat);
@@ -903,8 +907,8 @@ const bulkhead = new THREE.Mesh(
 bulkhead.position.set(0, (FASCIA_TOP + 3.55) / 2, FASCIA_Z);
 scene.add(bulkhead);
 // rear wall of the pit: near-black, full run
-const rearWall = new THREE.Mesh(new THREE.BoxGeometry(CENTRE_W, 3.55, 0.15), pitMat);
-rearWall.position.set(0, 1.775, REAR_Z);
+const rearWall = new THREE.Mesh(new THREE.BoxGeometry(CENTRE_W, 4.3, 0.15), pitMat);
+rearWall.position.set(0, 1.45, REAR_Z);
 scene.add(rearWall);
 // dark cheeks between lanes, fascia back to cushion: housing reads as one unit
 for (let i = 0; i <= 11; i++) {
@@ -918,12 +922,12 @@ for (let i = 0; i <= 11; i++) {
 }
 // pin curtain: dark drape behind each deck; gutters run through under it into the pit
 LANE_CENTRES.forEach(cx => {
-  const curtain = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.92, 0.05), cushionMat);
-  curtain.position.set(cx, 0.72, DECK_END_Z - 0.62);
+  const curtain = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.35, 0.05), cushionMat);
+  curtain.position.set(cx, 0.52, DECK_END_Z - 0.62);
   scene.add(curtain);
 });
 // kickbacks along every lane's deck
-const kickMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.9, envMapIntensity: 0.03 });
+const kickMat = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.95, envMapIntensity: 0 });
 const kickGeo = new THREE.BoxGeometry(0.09, 0.34, 4.4);
 LANE_CENTRES.forEach(cx => {
   [-1, 1].forEach(s => {
@@ -1019,12 +1023,12 @@ LANE_CENTRES.filter(cx => cx !== 0).forEach(cx => {
     }
   }
   const tbl = new THREE.Group();
-  const tMat = new THREE.MeshStandardMaterial({ color: 0x8f8a7e, roughness: 0.6, metalness: 0.3, envMapIntensity: 0.15 });
+  const tMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.95, metalness: 0.15, envMapIntensity: 0 });
   const plate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 1.18), tMat);
   plate.castShadow = true;
   tbl.add(plate);
   const housing = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 1.24),
-    new THREE.MeshStandardMaterial({ color: 0x3c3a36, roughness: 0.7, metalness: 0.25, envMapIntensity: 0.1 }));
+    new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.85, metalness: 0.15, envMapIntensity: 0 }));
   housing.position.y = 0.34;
   tbl.add(housing);
   [-0.62, 0.62].forEach(x => {
@@ -1033,7 +1037,7 @@ LANE_CENTRES.filter(cx => cx !== 0).forEach(cx => {
     tbl.add(rod);
   });
   const sweep = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.15, 0.05),
-    new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.5, metalness: 0.3 }));
+    new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.7, metalness: 0.2, envMapIntensity: 0.05 }));
   sweep.position.set(0, -0.4, 0.95);
   tbl.add(sweep);
   tbl.position.set(cx, 1.5, HEAD_PIN_Z - 0.4);
@@ -1363,7 +1367,7 @@ function rackPins() {
 const SWEEP_Z = HEAD_PIN_Z + 0.55;
 const sweepGroup = new THREE.Group();
 {
-  const barMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.5, metalness: 0.3, envMapIntensity: 0.3 });
+  const barMat = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.7, metalness: 0.2, envMapIntensity: 0.05 });
   const bar = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.15, 0.05), barMat);
   bar.castShadow = true;
   sweepGroup.add(bar);
@@ -1389,8 +1393,8 @@ world.addBody(sweepBody);
 const TABLE_HOME_Y = 1.5;
 const tableGroup = new THREE.Group();
 {
-  const tableMat = new THREE.MeshStandardMaterial({ color: 0x8f8a7e, roughness: 0.6, metalness: 0.3, envMapIntensity: 0.15 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x3c3a36, roughness: 0.7, metalness: 0.25, envMapIntensity: 0.1 });
+  const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.95, metalness: 0.15, envMapIntensity: 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.85, metalness: 0.15, envMapIntensity: 0 });
   // spotting table plate
   const table = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 1.18), tableMat);
   table.castShadow = true;
@@ -1411,7 +1415,7 @@ const tableGroup = new THREE.Group();
     tableGroup.add(cheek);
   });
   const cupGeo = new THREE.CylinderGeometry(0.082, 0.06, 0.16, 20, 1, true);
-  const cupMat = new THREE.MeshStandardMaterial({ color: 0xb8b2a4, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide });
+  const cupMat = new THREE.MeshStandardMaterial({ color: 0x4a4d50, roughness: 0.7, metalness: 0.2, side: THREE.DoubleSide, envMapIntensity: 0.05 });
   pinPositions.forEach(p => {
     const cup = new THREE.Mesh(cupGeo, cupMat);
     cup.position.set(p.x, -0.11, p.z - (HEAD_PIN_Z - 0.4));
@@ -2153,7 +2157,7 @@ const panel = document.getElementById('panel');
 let state = 'aiming';            // aiming | rolling | setter | over
 let standingBeforeThrow = 10;
 const game = { frames: [], frame: 0, over: false };
-const setter = { active: false, start: 0, plan: 'fresh', standing: [], pushed: new Set(), racked: false, cleared: false };
+const setter = { active: false, start: 0, plan: 'fresh', phase: 'idle', history: [], standing: [], standingY: [], pushed: new Set(), racked: false, cleared: false };
 const scorecardEl = document.getElementById('scorecard');
 let aimX = xOfBoard(15);
 let simNow = 0, throwSim = 0, impactSim = 0, pastPinsSim = 0, resultShown = false, gutteredBeforePins = false, crashScaled = false, ballTouchedPin = false;
@@ -2613,17 +2617,23 @@ function startSetter(plan) {
   setter.active = true;
   setter.start = simNow;
   setter.plan = plan;
+  setter.phase = 'sweep-down';
+  setter.history = [{ phase: 'sweep-down', t: 0, tableY: TABLE_HOME_Y, sweepY: 1.05, sweepZ: SWEEP_Z }];
   setter.pushed = new Set();
   setter.racked = false;
   setter.released = false;
   setter.cleared = false;
   setter.standing = plan === 'spare' ? pins.filter(isStandingPin) : [];
+  setter.standingY = setter.standing.map(p => p.body.position.y);
   setter.standing.forEach(p => {
     p.body.type = CANNON.Body.KINEMATIC;
     p.body.velocity.setZero();
     p.body.angularVelocity.setZero();
     p.body.wakeUp();
   });
+  // machine always starts from home, whatever the previous cycle left behind
+  sweepGroup.position.set(0, 1.05, SWEEP_Z);
+  tableGroup.position.set(0, TABLE_HOME_Y, HEAD_PIN_Z - 0.4);
   state = 'setter';
   Sound.setterWhir();
 }
@@ -2632,79 +2642,159 @@ function updateSetter() {
   if (!setter.active) return;
   const t = simNow - setter.start;
   const plan = setter.plan;
-  // phase A: sweep drops, standing pins lift (spare plan)
-  if (t < 0.55) {
-    const k = ease(t / 0.55);
-    sweepGroup.position.y = 1.05 + (0.085 - 1.05) * k;
+  const SWEEP_DOWN_Y = 0.085;
+  const TABLE_PICK_Y = 0.46;    // cups around the standing pins' necks
+  const TABLE_HOLD_Y = 0.78;    // standing pins lifted clear of the sweep
+  const TABLE_SET_Y = 0.34;     // fresh rack: cups just above deck, bases touching
+  const seg = (a, b) => ease(Math.min(Math.max((t - a) / (b - a), 0), 1));
+  const setPhase = ph => {
+    if (setter.phase === ph) return;
+    setter.phase = ph;
+    setter.history.push({ phase: ph, t: +t.toFixed(2),
+      tableY: +tableGroup.position.y.toFixed(2),
+      sweepY: +sweepGroup.position.y.toFixed(2),
+      sweepZ: +sweepGroup.position.z.toFixed(2) });
+  };
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const sweepDown = k => {
+    sweepGroup.position.y = lerp(1.05, SWEEP_DOWN_Y, k);
     sweepGroup.position.z = SWEEP_Z;
-    setter.standing.forEach(p => { p.body.position.y = 0.14 + 0.3 * k; });
-  }
-  // phase B: sweep clears dead wood into the pit
-  else if (t < 1.35) {
-    const k = ease((t - 0.55) / 0.8);
-    sweepGroup.position.y = 0.085;
-    sweepGroup.position.z = SWEEP_Z + (DECK_END_Z + 0.15 - SWEEP_Z) * k;
+  };
+  const sweepClear = k => {
+    sweepGroup.position.y = SWEEP_DOWN_Y;
+    sweepGroup.position.z = lerp(SWEEP_Z, DECK_END_Z + 0.15, k);
     pins.forEach(p => {
       if (setter.standing.includes(p) || setter.pushed.has(p)) return;
       if (sweepGroup.position.z < p.body.position.z + 0.12) {
         setter.pushed.add(p);
-        p.body.wakeUp();   // the sweep body itself does the pushing now
+        p.body.wakeUp();   // the sweep body itself does the pushing
       }
     });
     if (sweepGroup.position.z < ballBody.position.z + 0.12) ballGroup.visible = false;
-  }
-  // phase C: sweep returns and rises; dead wood removed
-  else if (t < 1.85) {
-    if (!setter.cleared) {
-      setter.cleared = true;
-      pins.filter(p => !setter.standing.includes(p)).forEach(p => {
-        world.removeBody(p.body); scene.remove(p.mesh);
+  };
+  const clearDead = () => {
+    if (setter.cleared) return;
+    setter.cleared = true;
+    pins.filter(p => !setter.standing.includes(p)).forEach(p => {
+      world.removeBody(p.body); scene.remove(p.mesh);
+    });
+    if (plan === 'spare') pins = setter.standing.slice();
+    ballGroup.visible = false;
+  };
+  const sweepReturn = k => {   // back to guard position, still down
+    clearDead();
+    sweepGroup.position.y = SWEEP_DOWN_Y;
+    sweepGroup.position.z = lerp(DECK_END_Z + 0.15, SWEEP_Z, k);
+  };
+  const sweepRise = k => {
+    sweepGroup.position.z = SWEEP_Z;
+    sweepGroup.position.y = lerp(SWEEP_DOWN_Y, 1.05, k);
+  };
+
+  if (plan === 'spare') {
+    /* Real first-ball sequence: sweep drops as a guard FIRST, only then does
+       the table descend to pick up the standing pins; sweep clears the dead
+       wood while they are held, table re-spots them, sweep rises last. */
+    if (t < 0.5) {                       // 1. sweep down (guard); pins untouched
+      setPhase('sweep-down');
+      sweepDown(seg(0, 0.5));
+      tableGroup.position.y = TABLE_HOME_Y;
+    } else if (t < 1.1) {                // 2. table descends to the standing pins
+      setPhase('table-pickup');
+      sweepDown(1);
+      tableGroup.position.y = lerp(TABLE_HOME_Y, TABLE_PICK_Y, seg(0.5, 1.1));
+    } else if (t < 1.65) {               // 3. table lifts standing pins clear
+      setPhase('table-lift');
+      sweepDown(1);
+      const k = seg(1.1, 1.65);
+      tableGroup.position.y = lerp(TABLE_PICK_Y, TABLE_HOLD_Y, k);
+      setter.standing.forEach((p, i) => {
+        p.body.position.y = lerp(setter.standingY[i], setter.standingY[i] + 0.32, k);
       });
-      pins = setter.standing.slice();
-      ballGroup.visible = false;
+    } else if (t < 2.35) {               // 4. sweep clears dead wood into the pit
+      setPhase('sweep-clear');
+      tableGroup.position.y = TABLE_HOLD_Y;
+      sweepClear(seg(1.65, 2.35));
+    } else if (t < 2.75) {               // 5. sweep returns to guard, still down
+      setPhase('sweep-return');
+      tableGroup.position.y = TABLE_HOLD_Y;
+      sweepReturn(seg(2.35, 2.75));
+    } else if (t < 3.3) {                // 6. table re-spots the standing pins
+      setPhase('table-respot');
+      sweepDown(1);
+      const k = seg(2.75, 3.3);
+      tableGroup.position.y = lerp(TABLE_HOLD_Y, TABLE_PICK_Y, k);
+      setter.standing.forEach((p, i) => {
+        p.body.position.y = lerp(setter.standingY[i] + 0.32, setter.standingY[i], k);
+      });
+    } else if (t < 3.85) {               // 7. empty table rises home
+      setPhase('table-rise');
+      sweepDown(1);
+      tableGroup.position.y = lerp(TABLE_PICK_Y, TABLE_HOME_Y, seg(3.3, 3.85));
+    } else {                             // 8. sweep rises last
+      setPhase('sweep-rise');
+      tableGroup.position.y = TABLE_HOME_Y;
+      sweepRise(seg(3.85, 4.3));
+      if (t >= 4.3) finishSetter();
     }
-    const k = ease((t - 1.35) / 0.5);
-    sweepGroup.position.z = (DECK_END_Z + 0.15) + (SWEEP_Z - DECK_END_Z - 0.15) * k;
-    sweepGroup.position.y = 0.085 + (1.05 - 0.085) * k;
+    return;
   }
-  // phase D: fresh rack is carried down in the cups and set on the deck,
-  // or standing pins are lowered back (spare). Pins are visible in the cups
-  // for the whole descent — nothing pops in.
-  else if (plan === 'spare') {
-    const k = ease(Math.min((t - 1.85) / 0.55, 1));
-    setter.standing.forEach(p => { p.body.position.y = 0.44 - 0.3 * k; });
-    if (t >= 2.45) finishSetter();
-  } else {
-    const TABLE_SET_Y = 0.34;   // cups just above deck, pin bases touching
+
+  /* Fresh rack (strike / ball 2 / game over): sweep down, sweep the dead
+     wood, sweep back to guard, table sets the new rack, table rises,
+     sweep rises last. */
+  if (t < 0.5) {
+    setPhase('sweep-down');
+    sweepDown(seg(0, 0.5));
+    tableGroup.position.y = TABLE_HOME_Y;
+  } else if (t < 1.2) {
+    setPhase('sweep-clear');
+    tableGroup.position.y = TABLE_HOME_Y;
+    sweepClear(seg(0.5, 1.2));
+  } else if (t < 1.6) {
+    setPhase('sweep-return');
+    tableGroup.position.y = TABLE_HOME_Y;
+    sweepReturn(seg(1.2, 1.6));
+  } else if (t < 3.3) {
     if (!setter.racked) {
       setter.racked = true;
+      clearDead();
       rackPins();               // fresh pins appear up inside the housing/cups
       pins.forEach(p => {
         p.body.type = CANNON.Body.KINEMATIC;
         p.body.velocity.setZero(); p.body.angularVelocity.setZero();
-        p.body.position.y = TABLE_HOME_Y - 0.16;
+        p.body.position.y = TABLE_HOME_Y - 0.2;
         p.body.wakeUp();
       });
       setter.standing = pins.slice();   // finishSetter re-dynamics them
     }
-    if (t < 2.75) {             // table + pins descend together
-      const k = ease((t - 1.85) / 0.9);
-      tableGroup.position.y = TABLE_HOME_Y + (TABLE_SET_Y - TABLE_HOME_Y) * k;
-      pins.forEach(p => { p.body.position.y = (TABLE_HOME_Y - 0.16) +
-        (0.14 - (TABLE_HOME_Y - 0.16)) * k; });   // ends exactly on the spots
-    } else if (t < 2.95) {      // brief dwell: pins released onto spots
+    sweepDown(1);
+    if (t < 2.5) {              // table + pins descend together
+      setPhase('table-set');
+      const k = seg(1.6, 2.5);
+      tableGroup.position.y = lerp(TABLE_HOME_Y, TABLE_SET_Y, k);
+      pins.forEach(p => { p.body.position.y = lerp(TABLE_HOME_Y - 0.2, 0.14, k); });
+    } else if (t < 2.7) {       // brief dwell: pins released onto spots
+      setPhase('table-release');
       tableGroup.position.y = TABLE_SET_Y;
       pins.forEach(p => { p.body.position.y = 0.14; });
       if (!setter.released) { setter.released = true; Sound.clunk(); }
     } else {                    // empty table rises back into the housing
-      const k = ease(Math.min((t - 2.95) / 0.7, 1));
-      tableGroup.position.y = TABLE_SET_Y + (TABLE_HOME_Y - TABLE_SET_Y) * k;
-      if (t >= 3.65) finishSetter();
+      setPhase('table-rise');
+      tableGroup.position.y = lerp(TABLE_SET_Y, TABLE_HOME_Y, seg(2.7, 3.3));
     }
+  } else {
+    setPhase('sweep-rise');
+    tableGroup.position.y = TABLE_HOME_Y;
+    sweepRise(seg(3.3, 3.75));
+    if (t >= 3.75) finishSetter();
   }
 }
 function finishSetter() {
   setter.active = false;
+  setter.phase = 'done';
+  sweepGroup.position.set(0, 1.05, SWEEP_Z);
+  tableGroup.position.set(0, TABLE_HOME_Y, HEAD_PIN_Z - 0.4);
   setter.standing.forEach(p => {
     p.body.type = CANNON.Body.DYNAMIC;
     p.body.velocity.setZero();
@@ -2976,8 +3066,10 @@ window.__throw = opts => doThrow(opts || {});
 window.__reset = reset;
 window.__ballZ = () => ballBody.position.z;
 window.__ballPos = () => ({ x: ballBody.position.x, y: ballBody.position.y, z: ballBody.position.z });
-window.__setterState = () => ({ active: setter.active, t: simNow - setter.start,
-  tableY: tableGroup.position.y, sweepY: sweepGroup.position.y,
+window.__setterState = () => ({ active: setter.active, plan: setter.plan, phase: setter.phase,
+  t: simNow - setter.start, tableY: tableGroup.position.y,
+  sweepY: sweepGroup.position.y, sweepZ: sweepGroup.position.z,
+  standing: setter.standing.map(p => p.num), history: setter.history,
   pinYs: pins.map(p => +p.body.position.y.toFixed(3)) });
 window.__debugBall = () => ({ pos: ballBody.position.toArray(), vel: ballBody.velocity.toArray(),
   sleep: ballBody.sleepState, type: ballBody.type, state, simNow });
@@ -2987,6 +3079,17 @@ window.__audioKill = () => {   // test hook: simulate iOS killing loop sources
 };
 window.__audioState = () => ({ ctx: Sound.ctx && Sound.ctx.state,
   ambience: !!Sound.ambienceSrc, music: !!Sound.musicSrc, musicOn: Sound.musicOn });
+window.__pick = (nx, ny, camPos, camTarget) => {   // debug: what geometry is under a screen point
+  const rc = new THREE.Raycaster();
+  let cam = camera;
+  if (camPos) { cam = camera.clone(); cam.position.set(...camPos); cam.lookAt(...camTarget); cam.updateMatrixWorld(); }
+  rc.setFromCamera(new THREE.Vector2(nx, ny), cam);
+  return rc.intersectObjects(scene.children, true).slice(0, 4).map(h => ({
+    type: h.object.geometry && h.object.geometry.type,
+    color: h.object.material && h.object.material.color && h.object.material.color.getHexString(),
+    pos: h.object.getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)),
+    point: h.point.toArray().map(v => +v.toFixed(2)), dist: +h.distance.toFixed(2) }));
+};
 window.__gameState = () => state;
 window.__stats = () => lastStats;
 window.__touched = () => ballTouchedPin;
