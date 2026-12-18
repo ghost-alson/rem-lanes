@@ -411,12 +411,21 @@ function ballTexture(design) {
   const base = g.createLinearGradient(0, 0, W, H);
   design.base.forEach((col, i) => base.addColorStop(i / (design.base.length - 1), col));
   g.fillStyle = base; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 90; i++) {
+  // seeded so each ball keeps its own look; pattern follows the coverstock type
+  let rngState = design.seed || 7;
+  const rnd = () => (rngState = (rngState * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const P = {
+    plastic: { n: 26, wMin: 6, wMax: 20, aMin: 0.10, aMax: 0.26, amp: 60, sparkle: 150 },
+    pearl:   { n: 150, wMin: 2, wMax: 10, aMin: 0.14, aMax: 0.42, amp: 150, sparkle: 1600 },
+    hybrid:  { n: 95, wMin: 4, wMax: 22, aMin: 0.12, aMax: 0.38, amp: 120, sparkle: 700 },
+    solid:   { n: 55, wMin: 14, wMax: 46, aMin: 0.16, aMax: 0.40, amp: 90, sparkle: 250 },
+  }[design.pattern || 'hybrid'];
+  for (let i = 0; i < P.n; i++) {
     g.strokeStyle = design.swirl[i % design.swirl.length];
-    g.globalAlpha = 0.10 + Math.random() * 0.30;
-    g.lineWidth = 3 + Math.random() * 26;
+    g.globalAlpha = P.aMin + rnd() * (P.aMax - P.aMin);
+    g.lineWidth = P.wMin + rnd() * (P.wMax - P.wMin);
     g.lineCap = 'round';
-    const y0 = Math.random() * H, amp = 30 + Math.random() * 130, ph = Math.random() * 9;
+    const y0 = rnd() * H, amp = 25 + rnd() * P.amp, ph = rnd() * 9;
     g.beginPath();
     for (let x = -40; x <= W + 40; x += 16) {
       const y = y0 + Math.sin(x / 190 + ph) * amp + Math.sin(x / 57 + ph * 2) * 14;
@@ -425,28 +434,46 @@ function ballTexture(design) {
     g.stroke();
   }
   g.globalAlpha = 1;
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`;
-    g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
+  for (let i = 0; i < P.sparkle; i++) {
+    g.fillStyle = `rgba(255,255,255,${rnd() * 0.5})`;
+    g.fillRect(rnd() * W, rnd() * H, 1.6, 1.6);
   }
   // logo band text, twice around the equator
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  const BRAND_STYLE = {
+    'Storm':        { slant: -0.22, brandFont: '900 italic 30px Helvetica, Arial, sans-serif', nameFont: '900 italic 48px Helvetica, Arial, sans-serif', glyph: 'bolt' },
+    'Hammer':       { slant: 0,     brandFont: '900 30px "Arial Black", Helvetica, sans-serif', nameFont: '900 44px "Arial Black", Helvetica, sans-serif', glyph: 'bar' },
+    'MOTIV':        { slant: 0,     brandFont: '800 28px Helvetica, Arial, sans-serif', nameFont: '800 46px Helvetica, Arial, sans-serif', glyph: 'diamond' },
+    'DV8':          { slant: -0.3,  brandFont: '900 italic 34px Helvetica, Arial, sans-serif', nameFont: '900 italic 46px Helvetica, Arial, sans-serif', glyph: 'slash' },
+    'Roto Grip':    { slant: -0.12, brandFont: '900 italic 28px Helvetica, Arial, sans-serif', nameFont: '900 italic 46px Helvetica, Arial, sans-serif', glyph: 'ring' },
+    'Columbia 300': { slant: 0,     brandFont: '700 26px Georgia, serif', nameFont: '700 46px Georgia, serif', glyph: 'ring' },
+    '900 Global':   { slant: -0.15, brandFont: '900 italic 28px Helvetica, Arial, sans-serif', nameFont: '900 italic 48px Helvetica, Arial, sans-serif', glyph: 'diamond' },
+  };
+  const bs = BRAND_STYLE[design.brandKey] || { slant: -0.18, brandFont: '700 24px Helvetica, Arial, sans-serif', nameFont: '900 46px Helvetica, Arial, sans-serif', glyph: 'bar' };
   [W * 0.25, W * 0.75].forEach(cx => {
     g.save();
     g.translate(cx, H * 0.5);
-    g.transform(1, 0, -0.18, 1, 0, 0);          // italic slant like real ball logos
+    g.transform(1, 0, bs.slant, 1, 0, 0);
     g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 5; g.shadowOffsetY = 2;
-    g.font = '700 24px -apple-system, Helvetica, Arial, sans-serif';
+    // small brand glyph above the lockup
+    g.fillStyle = design.logo;
+    g.beginPath();
+    if (bs.glyph === 'bolt') { g.moveTo(6, -78); g.lineTo(-10, -48); g.lineTo(0, -48); g.lineTo(-6, -30); g.lineTo(12, -58); g.lineTo(2, -58); g.closePath(); g.fill(); }
+    else if (bs.glyph === 'diamond') { g.moveTo(0, -76); g.lineTo(12, -58); g.lineTo(0, -40); g.lineTo(-12, -58); g.closePath(); g.fill(); }
+    else if (bs.glyph === 'ring') { g.arc(0, -58, 11, 0, Math.PI * 2); g.lineWidth = 5; g.strokeStyle = design.logo; g.stroke(); }
+    else if (bs.glyph === 'slash') { g.moveTo(-14, -40); g.lineTo(2, -76); g.lineTo(10, -76); g.lineTo(-6, -40); g.closePath(); g.fill(); }
+    else { g.fillRect(-26, -64, 52, 7); }
+    g.font = bs.brandFont;
     g.fillStyle = design.logoSub;
-    g.fillText(design.brand.replace(/\s+/g, ' '), 0, -34);
+    g.fillText(design.brand.replace(/\s+/g, ' '), 0, -14);
     const words = design.name.split(' ');
-    g.font = '900 46px -apple-system, Helvetica, Arial, sans-serif';
+    g.font = bs.nameFont;
     g.fillStyle = design.logo;
     if (words.length > 1 && design.name.length > 11) {
-      g.fillText(words.slice(0, -1).join(' '), 0, 4);
-      g.fillText(words[words.length - 1], 0, 48);
+      g.fillText(words.slice(0, -1).join(' '), 0, 26);
+      g.fillText(words[words.length - 1], 0, 70);
     } else {
-      g.fillText(design.name, 0, 16);
+      g.fillText(design.name, 0, 38);
     }
     g.restore();
   });
@@ -805,6 +832,11 @@ function designFor(ball, colorIdx = 0) {
     logo: light && shell.length < 3 ? '#1e293b' : '#ffffff',
     logoSub: 'rgba(255,255,255,0.75)',
     colorName: c[0],
+    pattern: /polyester/i.test(ball.cover) ? 'plastic'
+      : /pearl/i.test(ball.cover) ? 'pearl'
+      : /hybrid/i.test(ball.cover) ? 'hybrid' : 'solid',
+    seed: [...ball.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7),
+    brandKey: ball.brand,
   };
 }
 
@@ -1457,7 +1489,7 @@ const Sound = {
   setRoll(speed) {
     if (!this.rollNodes) return;
     const t = this.ctx.currentTime;
-    this.rollNodes.g.gain.setTargetAtTime(Math.min(0.5, speed * 0.06), t, 0.06);
+    this.rollNodes.g.gain.setTargetAtTime(Math.min(1.15, speed * 0.14), t, 0.06);
     this.rollNodes.f.frequency.setTargetAtTime(130 + speed * 26, t, 0.06);
   },
   stopRoll() {
@@ -1475,7 +1507,7 @@ const Sound = {
       src.buffer = this.crashBuf;
       src.playbackRate.value = 0.94 + Math.random() * 0.12;
       const g = this.ctx.createGain();
-      g.gain.value = 0.95 * v;
+      g.gain.value = 0.8 * v;
       src.connect(g).connect(this.master);
       src.start();
       this.crashGain = g;
@@ -1528,7 +1560,7 @@ const Sound = {
     f.type = 'lowpass'; f.frequency.value = 430; f.Q.value = 0.7;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0, this.ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0.55, this.ctx.currentTime + 0.12);
+    g.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + 0.12);
     src.connect(f).connect(g).connect(this.master);
     src.start();
     this.gutterNodes = { src, g };
@@ -2163,8 +2195,9 @@ function stepPhysics() {
       }
     }
     const settled = impactSim && simNow - impactSim > 2.6;
-    const gutterDone = gutteredBeforePins && bp.z < HEAD_PIN_Z - 1.2;
-    if ((settled || gutterDone) && !resultShown) showResult();
+    const pastPins = bp.z < HEAD_PIN_Z - 1.2;   // guttered OR hooked past everything
+    const timedOut = simNow - throwSim > 9;     // failsafe: never freeze a throw
+    if ((settled || pastPins || timedOut) && !resultShown) showResult();
     if (bp.z < DECK_END_Z - 0.4) ballGroup.visible = false;
   }
 }
